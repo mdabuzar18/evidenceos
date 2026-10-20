@@ -40,28 +40,30 @@ export const EvidenceRow: React.FC<EvidenceRowProps> = ({
   return (
     <div
       onClick={() => onSelect(evidence)}
-      className={`p-3 border-b border-stone-200 cursor-pointer transition-all duration-150 ${
+      className={`p-3 border-b border-graphite-800/80 cursor-pointer transition-all duration-150 ${
         isSelected
-          ? 'bg-amber-50/60 border-l-4 border-l-stone-900 border-b-stone-300'
-          : 'bg-white hover:bg-stone-50 border-l-4 border-l-transparent'
+          ? 'bg-cyan-950/30 border-l-4 border-l-cyan-400 border-b-graphite-700'
+          : 'bg-graphite-900 hover:bg-graphite-850 border-l-4 border-l-transparent'
       }`}
     >
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2 font-mono text-xs">
-          <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-stone-900' : 'text-stone-500'}`} />
-          <span className="font-bold text-stone-900">{evidence.evidence_uid}</span>
-          <span className="text-[10px] text-stone-400">|</span>
-          <span className="text-[11px] text-stone-500">{new Date(evidence.timestamp).toLocaleTimeString()}</span>
+          <Icon className={`w-3.5 h-3.5 ${isSelected ? 'text-cyan-400' : 'text-graphite-400'}`} />
+          <span className={`font-bold ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
+            {evidence.evidence_uid}
+          </span>
+          <span className="text-[10px] text-graphite-600">|</span>
+          <span className="text-[11px] text-graphite-400">{new Date(evidence.timestamp).toLocaleTimeString()}</span>
         </div>
 
-        <ChevronRight className={`w-3.5 h-3.5 ${isSelected ? 'text-stone-900' : 'text-stone-300'}`} />
+        <ChevronRight className={`w-3.5 h-3.5 ${isSelected ? 'text-cyan-400' : 'text-graphite-600'}`} />
       </div>
 
-      <p className="mt-1 text-xs font-medium text-stone-800 line-clamp-1 font-sans">
+      <p className={`mt-1 text-xs font-medium line-clamp-1 font-sans ${isSelected ? 'text-slate-100' : 'text-slate-300'}`}>
         {evidence.title}
       </p>
 
-      <p className="mt-0.5 text-[11px] text-stone-500 line-clamp-1 font-mono">
+      <p className="mt-0.5 text-[11px] text-graphite-400 line-clamp-1 font-mono">
         {evidence.src_ip && evidence.dst_ip ? `${evidence.src_ip} -> ${evidence.dst_ip} [${evidence.protocol || 'TCP'}]` : evidence.summary}
       </p>
     </div>

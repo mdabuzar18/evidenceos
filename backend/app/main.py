@@ -1,9 +1,13 @@
+import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.database.session import init_db
 from app.api.v1.router import api_router
+
+logger = logging.getLogger("uvicorn.error")
 
 
 @asynccontextmanager
@@ -16,7 +20,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.PROJECT_VERSION,
-    description="Multi-Agent Generative AI Framework for Explainable Intrusion Detection and Evidence-Based Incident Investigation",
+    description="EVIDENCEOS: Evidence-First Intrusion Investigation Workbench",
     lifespan=lifespan,
     docs_url="/docs",
     redoc_url="/redoc",
@@ -32,6 +36,20 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Global unhandled exception on {request.url.path}: {str(exc)}", exc_info=True)
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={
+            "detail": f"Internal Server Error: {str(exc)}",
+            "path": request.url.path,
+            "status": "error",
+        },
+    )
+
+
 # Include API Router
 app.include_router(api_router, prefix=settings.API_V1_STR)
 
@@ -39,11 +57,12 @@ app.include_router(api_router, prefix=settings.API_V1_STR)
 @app.get("/")
 def root():
     return {
-        "project": settings.PROJECT_NAME,
+        "project": "EVIDENCEOS",
+        "description": "Evidence-First Intrusion Investigation Workbench",
         "version": settings.PROJECT_VERSION,
         "status": "operational",
         "docs": "/docs",
-        "health": f"{settings.API_V1_STR}/health"
+        "health": f"{settings.API_V1_STR}/health",
     }
 
 

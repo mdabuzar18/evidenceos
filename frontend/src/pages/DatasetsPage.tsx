@@ -151,15 +151,15 @@ export const DatasetsPage: React.FC = () => {
   return (
     <div className="p-6 md:p-8 space-y-6 max-w-7xl mx-auto font-sans">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-graphite-750">
         <div>
-          <span className="text-[10px] font-mono tracking-widest uppercase text-stone-500 font-bold block">
+          <span className="text-[10px] font-mono tracking-widest uppercase text-cyan-400 font-bold block">
             EVIDENCEOS WORKBENCH · DATASETS
           </span>
-          <h1 className="text-2xl font-serif font-extrabold text-stone-900 tracking-tight mt-1">
+          <h1 className="text-2xl font-serif font-black text-white tracking-tight mt-1">
             Telemetry Dataset Ingestion & Profiling
           </h1>
-          <p className="text-xs text-stone-600 mt-1">
+          <p className="text-xs text-graphite-400 mt-1">
             Ingest network packet flows and authentication records, inspect column schema statistics, and assign classification targets.
           </p>
         </div>
@@ -169,17 +169,17 @@ export const DatasetsPage: React.FC = () => {
           <button
             onClick={() => handleLoadSample('cicids2017')}
             disabled={actionLoading}
-            className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 text-xs font-mono font-medium rounded flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-cyan-300 text-xs font-mono font-medium rounded flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-stone-500" />
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             <span>Load CICIDS2017 Benchmark</span>
           </button>
           <button
             onClick={() => handleLoadSample('unsw_nb15')}
             disabled={actionLoading}
-            className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 text-xs font-mono font-medium rounded flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 bg-graphite-850 hover:bg-graphite-800 border border-graphite-700 text-cyan-300 text-xs font-mono font-medium rounded flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer"
           >
-            <Sparkles className="w-3.5 h-3.5 text-stone-500" />
+            <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             <span>Load UNSW-NB15 Benchmark</span>
           </button>
         </div>
@@ -187,26 +187,26 @@ export const DatasetsPage: React.FC = () => {
 
       {/* Notifications */}
       {error && (
-        <div className="p-3.5 rounded bg-vermilion-50 border border-vermilion-200 text-xs text-vermilion-900 flex items-center space-x-2">
-          <AlertCircle className="w-4 h-4 text-vermilion-700 shrink-0" />
+        <div className="p-3.5 rounded bg-vermilion-500/15 border border-vermilion-500/30 text-xs text-vermilion-200 flex items-center space-x-2">
+          <AlertCircle className="w-4 h-4 text-vermilion-400 shrink-0" />
           <span>{error}</span>
         </div>
       )}
       {successMsg && (
-        <div className="p-3.5 rounded bg-olive-50 border border-olive-200 text-xs text-olive-900 flex items-center space-x-2">
-          <CheckCircle2 className="w-4 h-4 text-olive-700 shrink-0" />
+        <div className="p-3.5 rounded bg-olive-500/15 border border-olive-500/30 text-xs text-olive-300 flex items-center space-x-2">
+          <CheckCircle2 className="w-4 h-4 text-olive-400 shrink-0" />
           <span>{successMsg}</span>
         </div>
       )}
 
       {/* Upload Box */}
-      <div className="bg-white border border-stone-200 rounded-lg p-5 shadow-xs space-y-3">
+      <div className="bg-graphite-900 border border-graphite-700/80 rounded-lg p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-serif font-bold text-stone-900 uppercase tracking-wider flex items-center space-x-1.5">
-            <Upload className="w-4 h-4 text-stone-700" />
+          <h3 className="text-xs font-serif font-bold text-white uppercase tracking-wider flex items-center space-x-1.5">
+            <Upload className="w-4 h-4 text-cyan-400" />
             <span>Upload Network Capture CSV</span>
           </h3>
-          <span className="text-[10px] font-mono text-stone-500">
+          <span className="text-[10px] font-mono text-graphite-400">
             Chunked ingestion · Memory-capped for MacBook M2 8GB · Max 100 MB
           </span>
         </div>
@@ -217,7 +217,7 @@ export const DatasetsPage: React.FC = () => {
             placeholder="Custom dataset label (optional)..."
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
-            className="px-3 py-2 bg-stone-50 border border-stone-300 rounded text-xs text-stone-900 placeholder-stone-400 focus:outline-none focus:border-stone-800"
+            className="px-3 py-2 bg-graphite-950 border border-graphite-700 rounded text-xs text-slate-100 placeholder-graphite-500 focus:outline-none focus:border-cyan-500"
           />
           <input
             type="file"
@@ -225,7 +225,7 @@ export const DatasetsPage: React.FC = () => {
             ref={fileInputRef}
             onChange={handleFileUpload}
             disabled={actionLoading}
-            className="file:mr-3 file:py-1 file:px-3 file:rounded file:border file:border-stone-300 file:text-xs file:font-medium file:bg-stone-100 file:text-stone-800 hover:file:bg-stone-200 text-xs text-stone-600 cursor-pointer md:col-span-2 p-1 rounded bg-stone-50 border border-stone-300"
+            className="file:mr-3 file:py-1 file:px-3 file:rounded file:border file:border-graphite-700 file:text-xs file:font-medium file:bg-graphite-800 file:text-cyan-300 hover:file:bg-graphite-750 text-xs text-graphite-400 cursor-pointer md:col-span-2 p-1 rounded bg-graphite-950 border border-graphite-700"
           />
         </div>
       </div>
@@ -234,10 +234,10 @@ export const DatasetsPage: React.FC = () => {
       {loading ? (
         <LoadingSpinner message="Scanning dataset repositories..." />
       ) : datasets.length === 0 ? (
-        <div className="bg-white border border-stone-200 rounded-lg p-12 text-center space-y-2 shadow-xs">
-          <FileSpreadsheet className="w-10 h-10 text-stone-400 mx-auto" />
-          <h3 className="text-sm font-serif font-bold text-stone-800">No Datasets Available</h3>
-          <p className="text-xs text-stone-500 max-w-sm mx-auto">
+        <div className="bg-graphite-900 border border-graphite-700/80 rounded-lg p-12 text-center space-y-2 shadow-xs">
+          <FileSpreadsheet className="w-10 h-10 text-graphite-600 mx-auto" />
+          <h3 className="text-sm font-serif font-bold text-white">No Datasets Available</h3>
+          <p className="text-xs text-graphite-400 max-w-sm mx-auto">
             Upload your own network flow CSV file or click one of the benchmark buttons above to load standard CICIDS2017 or UNSW-NB15 records.
           </p>
         </div>
@@ -245,13 +245,13 @@ export const DatasetsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left Column: Dataset List (4 of 12 cols) */}
           <div className="lg:col-span-4 space-y-3">
-            <div className="flex items-center justify-between text-xs font-mono text-stone-500 px-1">
+            <div className="flex items-center justify-between text-xs font-mono text-graphite-400 px-1">
               <span>REPOSITORY CATALOG ({datasets.length})</span>
               <button
                 onClick={() => fetchDatasets()}
-                className="hover:text-stone-800 flex items-center space-x-1"
+                className="hover:text-cyan-300 flex items-center space-x-1 cursor-pointer transition"
               >
-                <RefreshCw className="w-3 h-3" />
+                <RefreshCw className="w-3 h-3 text-cyan-400" />
                 <span>Refresh</span>
               </button>
             </div>
@@ -265,16 +265,16 @@ export const DatasetsPage: React.FC = () => {
                     onClick={() => setSelectedId(ds.id)}
                     className={`p-3.5 rounded-lg border cursor-pointer transition ${
                       isSelected
-                        ? 'bg-amber-50/60 border-stone-800 shadow-xs'
-                        : 'bg-white hover:bg-stone-50 border-stone-200'
+                        ? 'bg-cyan-950/40 border-cyan-500/50 shadow-xs'
+                        : 'bg-graphite-900 hover:bg-graphite-850 border-graphite-750'
                     }`}
                   >
                     <div className="flex items-start justify-between">
                       <div className="space-y-0.5 pr-2">
-                        <p className="text-xs font-serif font-bold text-stone-900 line-clamp-1">
+                        <p className={`text-xs font-serif font-bold line-clamp-1 ${isSelected ? 'text-cyan-300' : 'text-slate-200'}`}>
                           {ds.name}
                         </p>
-                        <p className="text-[11px] text-stone-500 font-mono">
+                        <p className="text-[11px] text-graphite-400 font-mono">
                           {ds.filename}
                         </p>
                       </div>
@@ -283,30 +283,30 @@ export const DatasetsPage: React.FC = () => {
                           e.stopPropagation();
                           handleDelete(ds.id, ds.name);
                         }}
-                        className="p-1 rounded hover:bg-vermilion-50 text-stone-400 hover:text-vermilion-700 transition"
+                        className="p-1 rounded hover:bg-vermilion-500/20 text-graphite-500 hover:text-vermilion-400 transition cursor-pointer"
                         title="Delete Dataset"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-1 pt-2 border-t border-stone-200 text-[11px] font-mono">
+                    <div className="mt-3 grid grid-cols-3 gap-1 pt-2 border-t border-graphite-800 text-[11px] font-mono">
                       <div>
-                        <span className="text-stone-400 block text-[9px]">ROWS</span>
-                        <span className="text-stone-800 font-semibold">{ds.row_count.toLocaleString()}</span>
+                        <span className="text-graphite-500 block text-[9px]">ROWS</span>
+                        <span className="text-slate-200 font-semibold">{ds.row_count.toLocaleString()}</span>
                       </div>
                       <div>
-                        <span className="text-stone-400 block text-[9px]">COLS</span>
-                        <span className="text-stone-800 font-semibold">{ds.column_count}</span>
+                        <span className="text-graphite-500 block text-[9px]">COLS</span>
+                        <span className="text-slate-200 font-semibold">{ds.column_count}</span>
                       </div>
                       <div>
-                        <span className="text-stone-400 block text-[9px]">SIZE</span>
-                        <span className="text-stone-800 font-semibold">{formatBytes(ds.file_size_bytes)}</span>
+                        <span className="text-graphite-500 block text-[9px]">SIZE</span>
+                        <span className="text-slate-200 font-semibold">{formatBytes(ds.file_size_bytes)}</span>
                       </div>
                     </div>
 
                     {ds.target_column && (
-                      <div className="mt-2 text-[10px] text-stone-800 bg-stone-100 px-2 py-0.5 rounded border border-stone-200 inline-block font-mono">
+                      <div className="mt-2 text-[10px] text-cyan-300 bg-cyan-950/60 px-2 py-0.5 rounded border border-cyan-500/30 inline-block font-mono">
                         Target: <strong>{ds.target_column}</strong>
                       </div>
                     )}
@@ -321,25 +321,25 @@ export const DatasetsPage: React.FC = () => {
             {selectedDataset && (
               <>
                 {/* Summary Metadata & Target Selector */}
-                <div className="bg-white border border-stone-200 rounded-lg p-5 shadow-xs space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-stone-200">
+                <div className="bg-graphite-900 border border-graphite-700/80 rounded-lg p-5 shadow-xs space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-graphite-750">
                     <div>
-                      <h3 className="text-base font-serif font-bold text-stone-900">
+                      <h3 className="text-base font-serif font-bold text-white">
                         {selectedDataset.name}
                       </h3>
-                      <p className="text-[11px] text-stone-500 font-mono">
+                      <p className="text-[11px] text-graphite-400 font-mono">
                         Dataset UID: {selectedDataset.id}
                       </p>
                     </div>
 
                     {/* Target Selector */}
                     <div className="flex items-center space-x-2">
-                      <span className="text-xs text-stone-600 font-medium">Target Label:</span>
+                      <span className="text-xs text-graphite-400 font-medium">Target Label:</span>
                       <select
                         value={selectedDataset.target_column || ''}
                         onChange={(e) => handleTargetChange(e.target.value)}
                         disabled={actionLoading}
-                        className="px-2.5 py-1 bg-stone-50 border border-stone-300 rounded text-xs font-mono text-stone-900 focus:outline-none focus:border-stone-800 cursor-pointer"
+                        className="px-2.5 py-1 bg-graphite-950 border border-graphite-700 rounded text-xs font-mono text-cyan-300 focus:outline-none focus:border-cyan-500 cursor-pointer"
                       >
                         {selectedDataset.columns.map((col) => (
                           <option key={col} value={col}>
@@ -352,30 +352,30 @@ export const DatasetsPage: React.FC = () => {
 
                   {/* Metrics Tiles */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
-                    <div className="p-3 rounded bg-stone-50 border border-stone-200">
-                      <span className="text-stone-400 block text-[9px] uppercase font-sans">Total Records</span>
-                      <span className="text-base font-bold text-stone-900">
+                    <div className="p-3 rounded bg-graphite-950 border border-graphite-750">
+                      <span className="text-graphite-500 block text-[9px] uppercase font-sans">Total Records</span>
+                      <span className="text-base font-bold text-white">
                         {selectedDataset.row_count.toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded bg-stone-50 border border-stone-200">
-                      <span className="text-stone-400 block text-[9px] uppercase font-sans">Feature Columns</span>
-                      <span className="text-base font-bold text-stone-900">
+                    <div className="p-3 rounded bg-graphite-950 border border-graphite-750">
+                      <span className="text-graphite-500 block text-[9px] uppercase font-sans">Feature Columns</span>
+                      <span className="text-base font-bold text-cyan-300">
                         {selectedDataset.column_count}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded bg-stone-50 border border-stone-200">
-                      <span className="text-stone-400 block text-[9px] uppercase font-sans">Duplicate Rows</span>
-                      <span className="text-base font-bold text-stone-900">
+                    <div className="p-3 rounded bg-graphite-950 border border-graphite-750">
+                      <span className="text-graphite-500 block text-[9px] uppercase font-sans">Duplicate Rows</span>
+                      <span className="text-base font-bold text-slate-200">
                         {selectedDataset.duplicate_count}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded bg-stone-50 border border-stone-200">
-                      <span className="text-stone-400 block text-[9px] uppercase font-sans">Missing Values</span>
-                      <span className="text-base font-bold text-olive-800">
+                    <div className="p-3 rounded bg-graphite-950 border border-graphite-750">
+                      <span className="text-graphite-500 block text-[9px] uppercase font-sans">Missing Values</span>
+                      <span className="text-base font-bold text-olive-400">
                         {Object.values(selectedDataset.missing_values).reduce((a, b) => a + b, 0)}
                       </span>
                     </div>
@@ -384,15 +384,15 @@ export const DatasetsPage: React.FC = () => {
                   {/* Class Distribution Table */}
                   {selectedDataset.label_distribution && Object.keys(selectedDataset.label_distribution).length > 0 && (
                     <div className="space-y-2">
-                      <div className="flex items-center space-x-1.5 text-xs font-serif font-bold text-stone-900 uppercase tracking-wider">
-                        <BarChart3 className="w-3.5 h-3.5 text-stone-700" />
+                      <div className="flex items-center space-x-1.5 text-xs font-serif font-bold text-white uppercase tracking-wider">
+                        <BarChart3 className="w-3.5 h-3.5 text-cyan-400" />
                         <span>Class Distribution for "{selectedDataset.target_column}"</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
                         {Object.entries(selectedDataset.label_distribution).map(([cls, count]) => (
-                          <div key={cls} className="p-2.5 rounded bg-stone-50 border border-stone-200">
-                            <span className="text-stone-500 block text-[10px] truncate">{cls}</span>
-                            <span className="font-bold text-stone-900">{count.toLocaleString()}</span>
+                          <div key={cls} className="p-2.5 rounded bg-graphite-950 border border-graphite-750">
+                            <span className="text-graphite-400 block text-[10px] truncate">{cls}</span>
+                            <span className="font-bold text-cyan-300">{count.toLocaleString()}</span>
                           </div>
                         ))}
                       </div>
@@ -403,11 +403,11 @@ export const DatasetsPage: React.FC = () => {
                 {/* 20-Row Preview Table using DatasetPreviewTable Component */}
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-serif font-bold uppercase tracking-wider text-stone-900 flex items-center space-x-1.5">
-                      <Layers className="w-4 h-4 text-stone-700" />
+                    <h4 className="text-xs font-serif font-bold uppercase tracking-wider text-white flex items-center space-x-1.5">
+                      <Layers className="w-4 h-4 text-cyan-400" />
                       <span>Telemetry Record Inspector (20-Row Sample)</span>
                     </h4>
-                    <span className="text-[11px] text-stone-500 font-mono">
+                    <span className="text-[11px] text-graphite-400 font-mono">
                       {previewData ? `${previewData.preview_rows.length} rows loaded` : ''}
                     </span>
                   </div>
@@ -422,7 +422,7 @@ export const DatasetsPage: React.FC = () => {
                       dataTypes={selectedDataset.data_types}
                     />
                   ) : (
-                    <div className="p-6 bg-white border border-stone-200 rounded text-center text-xs text-stone-400">
+                    <div className="p-6 bg-graphite-900 border border-graphite-750 rounded text-center text-xs text-graphite-500">
                       Preview not loaded.
                     </div>
                   )}

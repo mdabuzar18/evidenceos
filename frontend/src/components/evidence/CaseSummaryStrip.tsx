@@ -31,26 +31,26 @@ export const CaseSummaryStrip: React.FC<CaseSummaryStripProps> = ({
   onExportReport,
 }) => {
   const severityColors = {
-    critical: 'bg-vermilion-50 text-vermilion-800 border-vermilion-200',
-    high: 'bg-amber-50 text-amber-900 border-amber-200',
-    medium: 'bg-stone-100 text-stone-800 border-stone-200',
-    low: 'bg-slate-50 text-slate-800 border-slate-200',
+    critical: 'bg-vermilion-500/15 text-vermilion-400 border-vermilion-500/30',
+    high: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+    medium: 'bg-slate-700/40 text-slate-300 border-slate-600',
+    low: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/20',
   };
 
   return (
-    <div className="bg-white border-b border-stone-200 px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-sans">
+    <div className="bg-graphite-900 border-b border-graphite-700/80 px-6 py-3 flex flex-wrap items-center justify-between gap-4 text-xs font-sans">
       {/* Primary Case ID & Category */}
       <div className="flex items-center space-x-4">
-        <div className="flex items-center space-x-1.5 font-mono text-stone-900 font-bold bg-stone-100 px-2.5 py-1 rounded border border-stone-200">
-          <Hash className="w-3.5 h-3.5 text-stone-500" />
+        <div className="flex items-center space-x-1.5 font-mono text-cyan-300 font-bold bg-graphite-850 px-2.5 py-1 rounded border border-cyan-500/30">
+          <Hash className="w-3.5 h-3.5 text-cyan-500" />
           <span>{caseId}</span>
         </div>
 
         <div>
-          <span className="text-[10px] text-stone-500 uppercase tracking-wider block font-medium">
+          <span className="text-[10px] text-graphite-400 uppercase tracking-wider block font-medium">
             Suspected Incident
           </span>
-          <span className="font-serif font-bold text-sm text-stone-900">
+          <span className="font-serif font-bold text-sm text-white">
             {category}
           </span>
         </div>
@@ -67,26 +67,26 @@ export const CaseSummaryStrip: React.FC<CaseSummaryStripProps> = ({
       </div>
 
       {/* Forensic Metadata Strip */}
-      <div className="flex items-center space-x-5 text-stone-600 font-mono text-[11px]">
+      <div className="flex items-center space-x-5 text-graphite-400 font-mono text-[11px]">
         <div className="flex items-center space-x-1.5" title="Dataset Evidence Source">
-          <Database className="w-3.5 h-3.5 text-stone-400" />
-          <span>Source: {datasetName}</span>
+          <Database className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Source: <span className="text-slate-300">{datasetName}</span></span>
         </div>
 
         <div className="flex items-center space-x-1.5 hidden md:flex" title="Assigned Analyst">
-          <User className="w-3.5 h-3.5 text-stone-400" />
-          <span>{analyst}</span>
+          <User className="w-3.5 h-3.5 text-graphite-400" />
+          <span className="text-slate-300">{analyst}</span>
         </div>
 
         <div className="flex items-center space-x-1.5" title="Investigation Created Time">
-          <Calendar className="w-3.5 h-3.5 text-stone-400" />
-          <span>{new Date(timestamp).toLocaleString()}</span>
+          <Calendar className="w-3.5 h-3.5 text-graphite-400" />
+          <span className="text-slate-300">{new Date(timestamp).toLocaleString()}</span>
         </div>
 
         {onExportReport && (
           <button
             onClick={onExportReport}
-            className="flex items-center space-x-1.5 px-3 py-1.5 bg-stone-900 hover:bg-stone-800 text-white rounded font-sans text-xs font-medium transition cursor-pointer"
+            className="flex items-center space-x-1.5 px-3 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-graphite-950 font-bold rounded font-sans text-xs transition cursor-pointer shadow-xs"
           >
             <FileDown className="w-3.5 h-3.5" />
             <span>Export Report</span>

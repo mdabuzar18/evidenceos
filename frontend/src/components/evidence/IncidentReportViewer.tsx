@@ -55,9 +55,9 @@ export const IncidentReportViewer: React.FC<IncidentReportViewerProps> = ({
   onExportJson,
 }) => {
   return (
-    <div className="bg-white border border-stone-300 rounded-lg shadow-sm max-w-4xl mx-auto overflow-hidden font-sans print:border-none print:shadow-none">
+    <div className="bg-[#fcfbf9] text-stone-900 border border-[#e7e3dc] rounded-lg shadow-2xl max-w-4xl mx-auto overflow-hidden font-sans print:border-none print:shadow-none print:bg-white">
       {/* Top Document Action Bar */}
-      <div className="bg-stone-100 border-b border-stone-200 px-6 py-3 flex items-center justify-between print:hidden">
+      <div className="bg-[#f4efe6] border-b border-[#e2dcd2] px-6 py-3 flex items-center justify-between print:hidden">
         <div className="flex items-center space-x-2 font-mono text-xs text-stone-600">
           <FileText className="w-4 h-4 text-stone-500" />
           <span>FORMAL FORENSIC CASE REPORT · {report.report_uid}</span>

@@ -33,14 +33,14 @@ export const DatasetPreviewTable: React.FC<DatasetPreviewTableProps> = ({
   const getDtypeBadge = (dtype: string) => {
     if (dtype.includes('int') || dtype.includes('float')) {
       return (
-        <span className="inline-flex items-center text-[9px] font-mono text-stone-500 bg-stone-100 px-1 py-0.2 rounded">
+        <span className="inline-flex items-center text-[9px] font-mono text-cyan-400 bg-cyan-950/50 px-1 py-0.2 rounded border border-cyan-500/20">
           <Hash className="w-2.5 h-2.5 mr-0.5" />
           num
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center text-[9px] font-mono text-stone-500 bg-stone-100 px-1 py-0.2 rounded">
+      <span className="inline-flex items-center text-[9px] font-mono text-graphite-400 bg-graphite-800 px-1 py-0.2 rounded border border-graphite-700">
         <Type className="w-2.5 h-2.5 mr-0.5" />
         str
       </span>
@@ -48,12 +48,12 @@ export const DatasetPreviewTable: React.FC<DatasetPreviewTableProps> = ({
   };
 
   return (
-    <div className="bg-white border border-stone-200 rounded-lg shadow-xs overflow-hidden">
+    <div className="bg-graphite-900 border border-graphite-700/80 rounded-lg shadow-xs overflow-hidden">
       {/* Top Controls */}
-      <div className="p-3 border-b border-stone-200 bg-stone-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="p-3 border-b border-graphite-700/80 bg-graphite-850 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center space-x-2">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-2" />
+            <Search className="w-3.5 h-3.5 text-graphite-400 absolute left-2.5 top-2" />
             <input
               type="text"
               placeholder="Filter preview rows..."
@@ -65,29 +65,29 @@ export const DatasetPreviewTable: React.FC<DatasetPreviewTableProps> = ({
               className="pl-8 pr-3 py-1 bg-white border border-stone-300 rounded text-xs font-mono text-stone-800 placeholder-stone-400 focus:outline-none focus:border-stone-800 w-52"
             />
           </div>
-          <span className="text-[11px] text-stone-500 font-mono">
+          <span className="text-[11px] text-graphite-400 font-mono">
             Showing {filteredRows.length} of {rows.length} rows
           </span>
         </div>
 
         {/* Pagination Controls */}
         <div className="flex items-center space-x-2 text-xs font-mono">
-          <span className="text-stone-500">
+          <span className="text-graphite-400">
             Page {currentPage} of {totalPages}
           </span>
           <button
             onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
             disabled={currentPage === 1}
-            className="p-1 border border-stone-300 rounded bg-white hover:bg-stone-100 disabled:opacity-40"
+            className="p-1 border border-graphite-700 rounded bg-graphite-800 hover:bg-graphite-700 disabled:opacity-40 text-slate-200 cursor-pointer"
           >
-            <ChevronLeft className="w-3.5 h-3.5 text-stone-700" />
+            <ChevronLeft className="w-3.5 h-3.5 text-graphite-300" />
           </button>
           <button
             onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
             disabled={currentPage === totalPages}
-            className="p-1 border border-stone-300 rounded bg-white hover:bg-stone-100 disabled:opacity-40"
+            className="p-1 border border-graphite-700 rounded bg-graphite-800 hover:bg-graphite-700 disabled:opacity-40 text-slate-200 cursor-pointer"
           >
-            <ChevronRight className="w-3.5 h-3.5 text-stone-700" />
+            <ChevronRight className="w-3.5 h-3.5 text-graphite-300" />
           </button>
         </div>
       </div>
@@ -95,24 +95,24 @@ export const DatasetPreviewTable: React.FC<DatasetPreviewTableProps> = ({
       {/* Table Container */}
       <div className="overflow-x-auto max-h-[440px]">
         <table className="w-full text-left text-xs font-mono border-collapse">
-          <thead className="bg-stone-100 text-stone-700 sticky top-0 border-b border-stone-300 z-10">
+          <thead className="bg-graphite-850 text-graphite-400 sticky top-0 border-b border-graphite-750 z-10">
             <tr>
-              <th className="p-2.5 w-10 text-center text-stone-400 border-r border-stone-200">#</th>
+              <th className="p-2.5 w-10 text-center text-graphite-500 border-r border-graphite-750">#</th>
               {columns.map((col) => {
                 const isTarget = col === targetColumn;
                 const dtype = dataTypes[col] || 'string';
                 return (
                   <th
                     key={col}
-                    className={`p-2.5 whitespace-nowrap border-r border-stone-200 ${
-                      isTarget ? 'bg-amber-100/70 text-stone-900 font-bold' : ''
+                    className={`p-2.5 whitespace-nowrap border-r border-graphite-750 ${
+                      isTarget ? 'bg-cyan-950/40 text-cyan-300 font-bold' : ''
                     }`}
                   >
                     <div className="flex items-center space-x-1.5">
                       <span>{col}</span>
                       {getDtypeBadge(dtype)}
                       {isTarget && (
-                        <span className="text-[9px] font-sans font-bold uppercase bg-stone-900 text-white px-1.5 py-0.2 rounded">
+                        <span className="text-[9px] font-sans font-bold uppercase bg-cyan-500 text-graphite-950 px-1.5 py-0.2 rounded">
                           Target
                         </span>
                       )}
@@ -122,10 +122,10 @@ export const DatasetPreviewTable: React.FC<DatasetPreviewTableProps> = ({
               })}
             </tr>
           </thead>
-          <tbody className="divide-y divide-stone-200 bg-white">
+          <tbody className="divide-y divide-graphite-800 bg-graphite-900">
             {currentRows.map((row, idx) => (
-              <tr key={idx} className="hover:bg-stone-50/80 transition">
-                <td className="p-2.5 text-center text-stone-400 border-r border-stone-200 text-[11px]">
+              <tr key={idx} className="hover:bg-graphite-850/60 transition">
+                <td className="p-2.5 text-center text-graphite-500 border-r border-graphite-800 text-[11px]">
                   {startIndex + idx + 1}
                 </td>
                 {columns.map((col) => {
@@ -134,11 +134,11 @@ export const DatasetPreviewTable: React.FC<DatasetPreviewTableProps> = ({
                   return (
                     <td
                       key={col}
-                      className={`p-2.5 whitespace-nowrap border-r border-stone-100 text-stone-800 ${
-                        isTarget ? 'bg-amber-50/40 font-bold text-stone-900' : ''
+                      className={`p-2.5 whitespace-nowrap border-r border-graphite-800/60 text-slate-200 ${
+                        isTarget ? 'bg-cyan-950/20 font-bold text-cyan-300' : ''
                       }`}
                     >
-                      {val !== null && val !== undefined ? String(val) : <span className="text-stone-300">null</span>}
+                      {val !== null && val !== undefined ? String(val) : <span className="text-graphite-600">null</span>}
                     </td>
                   );
                 })}

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Layout } from './components/layout/Layout';
+import { ApplicationShell } from './components/layout/ApplicationShell';
 import { NavTab } from './components/layout/Sidebar';
 import { OverviewPage } from './pages/OverviewPage';
 import { AlertsPage } from './pages/AlertsPage';
@@ -87,7 +87,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <Layout
+    <ApplicationShell
       activeTab={activeTab}
       onTabChange={setActiveTab}
       health={health}
@@ -115,7 +115,7 @@ export const App: React.FC = () => {
       )}
 
       {renderActivePage()}
-    </Layout>
+    </ApplicationShell>
   );
 };
 
