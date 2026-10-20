@@ -100,7 +100,7 @@ export const DatasetsPage: React.FC = () => {
       setError(null);
       setSuccessMsg(null);
       const sample = await api.loadSampleDataset(sampleType);
-      setSuccessMsg(`Sample dataset "${sample.name}" loaded successfully.`);
+      setSuccessMsg(`Sample benchmark "${sample.name}" loaded successfully.`);
       await fetchDatasets(true);
     } catch (err: any) {
       setError(err?.message || 'Failed to load sample dataset.');
@@ -150,11 +150,11 @@ export const DatasetsPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-soc-textPrimary uppercase tracking-wider flex items-center space-x-2">
-            <Database className="w-5 h-5 text-soc-accentTeal" />
+          <h2 className="text-base font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+            <Database className="w-5 h-5 text-teal-400 drop-shadow-[0_0_8px_rgba(20,184,166,0.8)]" />
             <span>Dataset Management & Schema Profiling</span>
           </h2>
-          <p className="text-xs text-soc-textSecondary mt-0.5">
+          <p className="text-xs text-slate-400 mt-0.5">
             Ingest network intrusion captures, validate schema integrity, and select target classification labels.
           </p>
         </div>
@@ -164,45 +164,45 @@ export const DatasetsPage: React.FC = () => {
           <button
             onClick={() => handleLoadSample('cicids2017')}
             disabled={actionLoading}
-            className="px-3 py-1.5 rounded-lg bg-soc-accentTeal/10 hover:bg-soc-accentTeal/20 border border-soc-accentTeal/30 text-soc-accentTeal text-xs font-semibold flex items-center space-x-1.5 transition disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl glass-button-teal text-teal-200 text-xs font-semibold flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 text-teal-300" />
             <span>Load CICIDS2017 Sample</span>
           </button>
           <button
             onClick={() => handleLoadSample('unsw_nb15')}
             disabled={actionLoading}
-            className="px-3 py-1.5 rounded-lg bg-soc-accentBlue/10 hover:bg-soc-accentBlue/20 border border-soc-accentBlue/30 text-soc-accentBlue text-xs font-semibold flex items-center space-x-1.5 transition disabled:opacity-50"
+            className="px-3.5 py-2 rounded-xl glass-button-blue text-blue-200 text-xs font-semibold flex items-center space-x-1.5 transition disabled:opacity-50 cursor-pointer shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5" />
+            <Sparkles className="w-3.5 h-3.5 text-blue-300" />
             <span>Load UNSW-NB15 Sample</span>
           </button>
         </div>
       </div>
 
-      {/* Alerts / Notifications */}
+      {/* Notifications */}
       {error && (
-        <div className="p-3.5 rounded-lg bg-red-500/10 border border-red-500/30 flex items-center space-x-2 text-xs text-red-400">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div className="p-4 rounded-xl glass-surface border-red-500/40 text-xs text-red-300 flex items-center space-x-2.5 shadow-[0_0_20px_rgba(239,68,68,0.15)]">
+          <AlertCircle className="w-4 h-4 text-red-400 shrink-0 drop-shadow-[0_0_6px_rgba(239,68,68,0.8)]" />
           <span>{error}</span>
         </div>
       )}
       {successMsg && (
-        <div className="p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center space-x-2 text-xs text-emerald-400">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
+        <div className="p-4 rounded-xl glass-surface border-emerald-500/40 text-xs text-emerald-300 flex items-center space-x-2.5 shadow-[0_0_20px_rgba(16,185,129,0.15)]">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 drop-shadow-[0_0_6px_rgba(16,185,129,0.8)]" />
           <span>{successMsg}</span>
         </div>
       )}
 
-      {/* Upload Zone */}
-      <div className="p-5 rounded-xl bg-soc-card border border-soc-border space-y-4">
+      {/* Glass Upload Zone */}
+      <div className="p-6 rounded-2xl glass-card space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center space-x-2 text-xs font-semibold uppercase tracking-wider text-soc-textPrimary">
-            <UploadCloud className="w-4 h-4 text-soc-accentTeal" />
+          <div className="flex items-center space-x-2.5 text-xs font-bold uppercase tracking-wider text-slate-200">
+            <UploadCloud className="w-4 h-4 text-teal-400 drop-shadow-[0_0_6px_rgba(20,184,166,0.8)]" />
             <span>Upload New CSV Dataset</span>
           </div>
-          <span className="text-[11px] text-soc-textMuted font-mono">
-            Safety: Chunked stream processing, path traversal protection, &lt;100MB
+          <span className="text-[11px] text-teal-300/80 font-mono">
+            Safety: Chunked stream processing, path sanitization, &lt;100MB
           </span>
         </div>
 
@@ -212,7 +212,7 @@ export const DatasetsPage: React.FC = () => {
             placeholder="Custom dataset name (optional)..."
             value={customName}
             onChange={(e) => setCustomName(e.target.value)}
-            className="px-3 py-2 rounded-lg bg-soc-surface border border-soc-border text-xs text-soc-textPrimary placeholder-soc-textMuted focus:outline-none focus:border-soc-accentTeal"
+            className="px-3.5 py-2.5 rounded-xl glass-input text-xs text-white placeholder-slate-500 focus:outline-none"
           />
           <input
             type="file"
@@ -220,19 +220,19 @@ export const DatasetsPage: React.FC = () => {
             ref={fileInputRef}
             onChange={handleFileUpload}
             disabled={actionLoading}
-            className="file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-soc-accentTeal file:text-black hover:file:bg-teal-400 text-xs text-soc-textSecondary cursor-pointer md:col-span-2 p-1 rounded-lg bg-soc-surface border border-soc-border"
+            className="file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-teal-400 file:text-slate-950 hover:file:bg-teal-300 text-xs text-slate-300 cursor-pointer md:col-span-2 p-1 rounded-xl glass-surface border border-white/10"
           />
         </div>
       </div>
 
       {/* Main Dataset Section */}
       {loading ? (
-        <LoadingSpinner message="Loading dataset catalog..." />
+        <LoadingSpinner message="Scanning dataset repositories..." />
       ) : datasets.length === 0 ? (
-        <div className="p-12 rounded-xl bg-soc-card border border-soc-border text-center space-y-3">
-          <FileSpreadsheet className="w-12 h-12 text-soc-textMuted mx-auto" />
-          <h3 className="text-sm font-semibold text-soc-textPrimary">No Datasets Available</h3>
-          <p className="text-xs text-soc-textSecondary max-w-md mx-auto">
+        <div className="p-12 rounded-2xl glass-card text-center space-y-3">
+          <FileSpreadsheet className="w-12 h-12 text-slate-600 mx-auto" />
+          <h3 className="text-sm font-semibold text-slate-200">No Datasets Available</h3>
+          <p className="text-xs text-slate-400 max-w-md mx-auto">
             Upload your own network flow CSV file or click one of the quick benchmark sample buttons above to load standard CICIDS2017 or UNSW-NB15 records.
           </p>
         </div>
@@ -240,36 +240,36 @@ export const DatasetsPage: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column: Dataset List */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between text-xs text-soc-textMuted px-1">
-              <span>AVAILABLE DATASETS ({datasets.length})</span>
+            <div className="flex items-center justify-between text-xs text-slate-400 px-1">
+              <span className="font-semibold tracking-wider">LOADED DATASETS ({datasets.length})</span>
               <button
                 onClick={() => fetchDatasets()}
-                className="hover:text-soc-accentTeal flex items-center space-x-1"
+                className="hover:text-teal-300 flex items-center space-x-1 transition text-[11px]"
               >
                 <RefreshCw className="w-3 h-3" />
                 <span>Refresh</span>
               </button>
             </div>
 
-            <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
               {datasets.map((ds) => {
                 const isSelected = ds.id === selectedId;
                 return (
                   <div
                     key={ds.id}
                     onClick={() => setSelectedId(ds.id)}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition ${
+                    className={`p-4 rounded-2xl border cursor-pointer transition duration-200 ${
                       isSelected
-                        ? 'bg-soc-surface border-soc-accentTeal/50 shadow-md'
-                        : 'bg-soc-card border-soc-border hover:border-soc-borderHighlight'
+                        ? 'glass-surface border-teal-400/50 shadow-[0_0_20px_rgba(20,184,166,0.2)] bg-teal-500/[0.08]'
+                        : 'glass-card hover:border-white/20'
                     }`}
                   >
                     <div className="flex items-start justify-between">
                       <div className="space-y-1 pr-2">
-                        <p className="text-xs font-semibold text-soc-textPrimary line-clamp-1">
+                        <p className="text-xs font-bold text-white line-clamp-1">
                           {ds.name}
                         </p>
-                        <p className="text-[11px] text-soc-textMuted font-mono">
+                        <p className="text-[11px] text-slate-400 font-mono">
                           {ds.filename}
                         </p>
                       </div>
@@ -278,30 +278,30 @@ export const DatasetsPage: React.FC = () => {
                           e.stopPropagation();
                           handleDelete(ds.id, ds.name);
                         }}
-                        className="p-1.5 rounded hover:bg-red-500/20 text-soc-textMuted hover:text-red-400 transition"
+                        className="p-1.5 rounded-lg hover:bg-red-500/20 text-slate-500 hover:text-red-400 transition"
                         title="Delete Dataset"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-1 pt-2 border-t border-soc-border text-[11px] font-mono">
+                    <div className="mt-3.5 grid grid-cols-3 gap-1 pt-2.5 border-t border-white/5 text-[11px] font-mono">
                       <div>
-                        <span className="text-soc-textMuted block text-[10px]">ROWS</span>
-                        <span className="text-soc-textPrimary">{ds.row_count.toLocaleString()}</span>
+                        <span className="text-slate-500 block text-[10px]">ROWS</span>
+                        <span className="text-slate-200 font-semibold">{ds.row_count.toLocaleString()}</span>
                       </div>
                       <div>
-                        <span className="text-soc-textMuted block text-[10px]">COLS</span>
-                        <span className="text-soc-textPrimary">{ds.column_count}</span>
+                        <span className="text-slate-500 block text-[10px]">COLS</span>
+                        <span className="text-slate-200 font-semibold">{ds.column_count}</span>
                       </div>
                       <div>
-                        <span className="text-soc-textMuted block text-[10px]">SIZE</span>
-                        <span className="text-soc-textPrimary">{formatBytes(ds.file_size_bytes)}</span>
+                        <span className="text-slate-500 block text-[10px]">SIZE</span>
+                        <span className="text-slate-200 font-semibold">{formatBytes(ds.file_size_bytes)}</span>
                       </div>
                     </div>
 
                     {ds.target_column && (
-                      <div className="mt-2 text-[10px] text-soc-accentTeal bg-soc-accentTeal/10 px-2 py-0.5 rounded border border-soc-accentTeal/20 inline-block font-mono">
+                      <div className="mt-2.5 text-[10px] text-teal-300 bg-teal-500/15 px-2.5 py-0.5 rounded-full border border-teal-400/30 inline-block font-mono">
                         Target: {ds.target_column}
                       </div>
                     )}
@@ -316,28 +316,28 @@ export const DatasetsPage: React.FC = () => {
             {selectedDataset && (
               <>
                 {/* Overview Card & Target Column Selector */}
-                <div className="p-5 rounded-xl bg-soc-card border border-soc-border space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-soc-border">
+                <div className="p-6 rounded-2xl glass-card space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10">
                     <div>
-                      <h3 className="text-sm font-bold text-soc-textPrimary">
+                      <h3 className="text-sm font-bold text-white">
                         {selectedDataset.name}
                       </h3>
-                      <p className="text-[11px] text-soc-textMuted font-mono">
+                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">
                         ID: {selectedDataset.id}
                       </p>
                     </div>
 
                     {/* Target Column Selector */}
                     <div className="flex items-center space-x-2">
-                      <span className="text-xs text-soc-textSecondary font-medium">Target Label:</span>
+                      <span className="text-xs text-slate-300 font-medium">Target Label:</span>
                       <select
                         value={selectedDataset.target_column || ''}
                         onChange={(e) => handleTargetChange(e.target.value)}
                         disabled={actionLoading}
-                        className="px-2.5 py-1 rounded-lg bg-soc-surface border border-soc-accentTeal/40 text-xs font-mono text-soc-accentTeal focus:outline-none focus:ring-1 focus:ring-soc-accentTeal"
+                        className="px-3 py-1.5 rounded-xl glass-input text-xs font-mono text-teal-300 focus:outline-none focus:ring-1 focus:ring-teal-400 cursor-pointer"
                       >
                         {selectedDataset.columns.map((col) => (
-                          <option key={col} value={col}>
+                          <option key={col} value={col} className="bg-slate-900 text-slate-200">
                             {col}
                           </option>
                         ))}
@@ -345,32 +345,32 @@ export const DatasetsPage: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Schema Summary Metrics */}
+                  {/* Schema Summary Metrics in Glass Cards */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="p-3 rounded-lg bg-soc-surface border border-soc-border">
-                      <span className="text-soc-textMuted block text-[10px] uppercase">Total Records</span>
-                      <span className="text-base font-bold font-mono text-soc-textPrimary">
+                    <div className="p-3.5 rounded-xl glass-surface">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Total Records</span>
+                      <span className="text-lg font-extrabold font-mono text-white">
                         {selectedDataset.row_count.toLocaleString()}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-soc-surface border border-soc-border">
-                      <span className="text-soc-textMuted block text-[10px] uppercase">Feature Columns</span>
-                      <span className="text-base font-bold font-mono text-soc-accentBlue">
+                    <div className="p-3.5 rounded-xl glass-surface">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Feature Columns</span>
+                      <span className="text-lg font-extrabold font-mono text-blue-400 drop-shadow-[0_0_8px_rgba(59,130,246,0.5)]">
                         {selectedDataset.column_count}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-soc-surface border border-soc-border">
-                      <span className="text-soc-textMuted block text-[10px] uppercase">Duplicate Rows</span>
-                      <span className="text-base font-bold font-mono text-soc-textPrimary">
+                    <div className="p-3.5 rounded-xl glass-surface">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Duplicate Rows</span>
+                      <span className="text-lg font-extrabold font-mono text-slate-200">
                         {selectedDataset.duplicate_count}
                       </span>
                     </div>
 
-                    <div className="p-3 rounded-lg bg-soc-surface border border-soc-border">
-                      <span className="text-soc-textMuted block text-[10px] uppercase">Missing Values</span>
-                      <span className="text-base font-bold font-mono text-emerald-400">
+                    <div className="p-3.5 rounded-xl glass-surface">
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Missing Values</span>
+                      <span className="text-lg font-extrabold font-mono text-emerald-400 drop-shadow-[0_0_8px_rgba(52,211,153,0.5)]">
                         {Object.values(selectedDataset.missing_values).reduce((a, b) => a + b, 0)}
                       </span>
                     </div>
@@ -378,16 +378,18 @@ export const DatasetsPage: React.FC = () => {
 
                   {/* Class Distribution Breakdown */}
                   {selectedDataset.label_distribution && Object.keys(selectedDataset.label_distribution).length > 0 && (
-                    <div className="p-4 rounded-lg bg-soc-surface border border-soc-border space-y-2">
-                      <div className="flex items-center space-x-2 text-xs font-semibold text-soc-textPrimary uppercase">
-                        <BarChart3 className="w-3.5 h-3.5 text-soc-accentTeal" />
+                    <div className="p-4 rounded-xl glass-surface space-y-2.5">
+                      <div className="flex items-center space-x-2 text-xs font-bold text-white uppercase tracking-wider">
+                        <BarChart3 className="w-3.5 h-3.5 text-teal-400" />
                         <span>Class Distribution for "{selectedDataset.target_column}"</span>
                       </div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 font-mono text-xs">
                         {Object.entries(selectedDataset.label_distribution).map(([cls, count]) => (
-                          <div key={cls} className="p-2 rounded bg-soc-card border border-soc-border">
-                            <span className="text-soc-textMuted block text-[10px] truncate">{cls}</span>
-                            <span className="font-bold text-soc-accentTeal">{count.toLocaleString()}</span>
+                          <div key={cls} className="p-2.5 rounded-lg bg-slate-950/40 border border-white/5">
+                            <span className="text-slate-400 block text-[10px] truncate">{cls}</span>
+                            <span className="font-extrabold text-teal-300 drop-shadow-[0_0_6px_rgba(45,212,191,0.4)]">
+                              {count.toLocaleString()}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -395,14 +397,14 @@ export const DatasetsPage: React.FC = () => {
                   )}
                 </div>
 
-                {/* 20-Row Preview Table */}
-                <div className="p-5 rounded-xl bg-soc-card border border-soc-border space-y-3">
+                {/* 20-Row Preview Table with Glass Styling */}
+                <div className="p-6 rounded-2xl glass-card space-y-3.5">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-semibold uppercase tracking-wider text-soc-textPrimary flex items-center space-x-2">
-                      <Layers className="w-4 h-4 text-soc-accentBlue" />
-                      <span>Dataset Preview (First 20 Rows)</span>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-white flex items-center space-x-2">
+                      <Layers className="w-4 h-4 text-blue-400" />
+                      <span>Dataset Preview (Top 20 Records)</span>
                     </h4>
-                    <span className="text-[11px] text-soc-textMuted font-mono">
+                    <span className="text-[11px] text-teal-300 font-mono">
                       {previewData ? `${previewData.preview_rows.length} rows loaded` : ''}
                     </span>
                   </div>
@@ -410,17 +412,17 @@ export const DatasetsPage: React.FC = () => {
                   {previewLoading ? (
                     <LoadingSpinner message="Extracting preview records..." />
                   ) : previewData && previewData.preview_rows.length > 0 ? (
-                    <div className="overflow-x-auto max-h-96 rounded-lg border border-soc-border">
+                    <div className="overflow-x-auto max-h-96 rounded-xl border border-white/10 glass-surface">
                       <table className="w-full text-left text-xs font-mono">
-                        <thead className="bg-soc-surface text-soc-textMuted sticky top-0 border-b border-soc-border">
+                        <thead className="bg-slate-950/70 text-slate-300 sticky top-0 border-b border-white/10 backdrop-blur-md">
                           <tr>
-                            <th className="p-2.5 w-12 text-center text-soc-textMuted">#</th>
+                            <th className="p-3 w-12 text-center text-slate-500">#</th>
                             {previewData.columns.map((col) => (
                               <th
                                 key={col}
-                                className={`p-2.5 whitespace-nowrap ${
+                                className={`p-3 whitespace-nowrap ${
                                   col === selectedDataset.target_column
-                                    ? 'text-soc-accentTeal bg-soc-accentTeal/10'
+                                    ? 'text-teal-300 bg-teal-500/10'
                                     : ''
                                 }`}
                               >
@@ -429,16 +431,16 @@ export const DatasetsPage: React.FC = () => {
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-soc-border bg-soc-card/50">
+                        <tbody className="divide-y divide-white/5 bg-transparent">
                           {previewData.preview_rows.map((row, idx) => (
-                            <tr key={idx} className="hover:bg-soc-surface/70 transition">
-                              <td className="p-2.5 text-center text-soc-textMuted">{idx + 1}</td>
+                            <tr key={idx} className="hover:bg-white/[0.04] transition">
+                              <td className="p-3 text-center text-slate-500">{idx + 1}</td>
                               {previewData.columns.map((col) => (
                                 <td
                                   key={col}
-                                  className={`p-2.5 whitespace-nowrap text-soc-textSecondary ${
+                                  className={`p-3 whitespace-nowrap text-slate-300 ${
                                     col === selectedDataset.target_column
-                                      ? 'font-bold text-soc-accentTeal bg-soc-accentTeal/5'
+                                      ? 'font-bold text-teal-300 bg-teal-500/5'
                                       : ''
                                   }`}
                                 >
@@ -451,7 +453,7 @@ export const DatasetsPage: React.FC = () => {
                       </table>
                     </div>
                   ) : (
-                    <p className="text-xs text-soc-textMuted">Preview not available.</p>
+                    <p className="text-xs text-slate-500">Preview not available.</p>
                   )}
                 </div>
               </>

@@ -104,7 +104,7 @@ npm run dev
 ## Milestones Progress
 
 - [x] **Milestone 1**: Project architecture, monorepo setup, SQLite database engine, FastAPI health endpoint, React + Tailwind SOC dark UI, and automated tests.
-- [ ] **Milestone 2**: Dataset upload, chunked CSV validation, preview statistics, and sample data generator.
+- [x] **Milestone 2**: Dataset upload, chunked CSV validation, preview statistics, and sample data generator.
 - [ ] **Milestone 3**: Baseline ML pipeline (Random Forest / Logistic Regression), training, held-out evaluation, and versioning.
 - [ ] **Milestone 4**: Evidence registry, alert generation, and investigation entities.
 - [ ] **Milestone 5**: 7 specialized agents, orchestration pipeline, verification engine, and Gemini fallback.

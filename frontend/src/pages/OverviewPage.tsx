@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Server,
   Layers,
+  Sparkles,
 } from 'lucide-react';
 import { HealthResponse } from '../types';
 import { SeverityBadge } from '../components/common/SeverityBadge';
@@ -29,111 +30,137 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ health, onNavigate }
 
   return (
     <div className="space-y-6">
-      {/* Top Banner / Welcome */}
-      <div className="p-6 rounded-xl bg-gradient-to-r from-soc-card via-soc-card to-soc-surface border border-soc-border flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
-            <h2 className="text-lg font-bold text-soc-textPrimary tracking-wide">
-              SECURITY OPERATIONS CENTER (SOC)
+      {/* Top Banner / Welcome with Liquid Glass Reflection */}
+      <div className="relative overflow-hidden p-6 md:p-8 rounded-2xl glass-card border border-white/10 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] flex flex-col md:flex-row md:items-center justify-between gap-6">
+        {/* Specular light streak overlay */}
+        <div className="absolute -top-24 -left-24 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="relative z-10 space-y-1.5">
+          <div className="flex items-center space-x-2.5">
+            <span className="relative flex h-3 w-3">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75" />
+              <span className="relative inline-flex rounded-full h-3 w-3 bg-teal-400 drop-shadow-[0_0_8px_rgba(20,184,166,0.8)]" />
+            </span>
+            <h2 className="text-xl font-extrabold tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-white via-slate-100 to-teal-200">
+              SECURITY OPERATIONS CENTER
             </h2>
+            <span className="text-[10px] uppercase font-mono tracking-widest px-2.5 py-0.5 rounded-full bg-teal-400/15 border border-teal-400/30 text-teal-300">
+              Live Monitor
+            </span>
           </div>
-          <p className="text-xs text-soc-textSecondary mt-1">
-            Explainable AI-driven intrusion detection, live correlation, and multi-agent evidence verification.
+          <p className="text-xs text-slate-300/80 max-w-2xl leading-relaxed">
+            Multi-Agent Generative AI Framework for explainable intrusion detection, autonomous evidence correlation, and verification.
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="relative z-10 flex items-center space-x-3 shrink-0">
           <button
             onClick={() => onNavigate('datasets')}
-            className="px-3.5 py-2 rounded-lg bg-soc-accentTeal/10 hover:bg-soc-accentTeal/20 border border-soc-accentTeal/30 text-soc-accentTeal text-xs font-semibold flex items-center space-x-2 transition"
+            className="px-4 py-2.5 rounded-xl glass-button-teal text-teal-200 text-xs font-semibold flex items-center space-x-2 transition cursor-pointer"
           >
-            <Database className="w-4 h-4" />
+            <Database className="w-4 h-4 drop-shadow-[0_0_4px_rgba(20,184,166,0.5)]" />
             <span>Upload Dataset</span>
           </button>
           <button
             onClick={() => onNavigate('alerts')}
-            className="px-3.5 py-2 rounded-lg bg-soc-accentBlue/10 hover:bg-soc-accentBlue/20 border border-soc-accentBlue/30 text-soc-accentBlue text-xs font-semibold flex items-center space-x-2 transition"
+            className="px-4 py-2.5 rounded-xl glass-button-blue text-blue-200 text-xs font-semibold flex items-center space-x-2 transition cursor-pointer"
           >
-            <ShieldAlert className="w-4 h-4" />
+            <ShieldAlert className="w-4 h-4 drop-shadow-[0_0_4px_rgba(59,130,246,0.5)]" />
             <span>View Alerts</span>
           </button>
         </div>
       </div>
 
-      {/* Primary KPI Metrics */}
+      {/* Primary KPI Metrics: Glowing Liquid Glass Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="p-5 rounded-xl bg-soc-card border border-soc-border hover:border-soc-borderHighlight transition">
-          <div className="flex items-center justify-between text-soc-textSecondary">
-            <span className="text-xs font-medium uppercase tracking-wider">Total Alerts</span>
-            <ShieldAlert className="w-4 h-4 text-soc-accentBlue" />
+        <div className="p-5 rounded-2xl glass-card glass-card-hover group">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Total Alerts</span>
+            <div className="p-2 rounded-xl bg-blue-500/15 border border-blue-400/30 text-blue-400 group-hover:scale-110 transition duration-300 shadow-[0_0_15px_rgba(59,130,246,0.3)]">
+              <ShieldAlert className="w-4 h-4 drop-shadow-[0_0_6px_rgba(59,130,246,0.8)]" />
+            </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-soc-textPrimary">{stats.alerts}</span>
-            <span className="text-xs text-soc-textMuted">Live ingested</span>
+          <div className="mt-4 flex items-baseline justify-between">
+            <span className="text-3xl font-extrabold font-mono text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]">
+              {stats.alerts}
+            </span>
+            <span className="text-xs text-slate-400 font-mono">Live Ingested</span>
           </div>
-          <div className="mt-3 flex items-center space-x-2 text-[11px] text-soc-textSecondary">
+          <div className="mt-4 flex items-center space-x-2 pt-3 border-t border-white/5 text-[11px]">
             <SeverityBadge severity="critical" />
             <SeverityBadge severity="high" />
           </div>
         </div>
 
-        <div className="p-5 rounded-xl bg-soc-card border border-soc-border hover:border-soc-borderHighlight transition">
-          <div className="flex items-center justify-between text-soc-textSecondary">
-            <span className="text-xs font-medium uppercase tracking-wider">Datasets Loaded</span>
-            <Database className="w-4 h-4 text-soc-accentTeal" />
+        <div className="p-5 rounded-2xl glass-card glass-card-hover group">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Datasets Loaded</span>
+            <div className="p-2 rounded-xl bg-teal-500/15 border border-teal-400/30 text-teal-400 group-hover:scale-110 transition duration-300 shadow-[0_0_15px_rgba(20,184,166,0.3)]">
+              <Database className="w-4 h-4 drop-shadow-[0_0_6px_rgba(20,184,166,0.8)]" />
+            </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-soc-textPrimary">{stats.datasets}</span>
-            <span className="text-xs text-soc-textMuted">CSV partitions</span>
+          <div className="mt-4 flex items-baseline justify-between">
+            <span className="text-3xl font-extrabold font-mono text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]">
+              {stats.datasets}
+            </span>
+            <span className="text-xs text-slate-400 font-mono">Partitions</span>
           </div>
-          <div className="mt-3 text-[11px] text-soc-textMuted flex items-center justify-between">
-            <span>Storage: {health?.storage?.status || 'Active'}</span>
+          <div className="mt-4 pt-3 border-t border-white/5 text-[11px] flex items-center justify-between">
+            <span className="text-slate-400">Storage: {health?.storage?.status || 'Active'}</span>
             <button
               onClick={() => onNavigate('datasets')}
-              className="text-soc-accentTeal hover:underline flex items-center"
+              className="text-teal-300 hover:text-teal-200 font-semibold flex items-center transition"
             >
               Manage <ArrowUpRight className="w-3 h-3 ml-0.5" />
             </button>
           </div>
         </div>
 
-        <div className="p-5 rounded-xl bg-soc-card border border-soc-border hover:border-soc-borderHighlight transition">
-          <div className="flex items-center justify-between text-soc-textSecondary">
-            <span className="text-xs font-medium uppercase tracking-wider">Trained Models</span>
-            <BrainCircuit className="w-4 h-4 text-purple-400" />
+        <div className="p-5 rounded-2xl glass-card glass-card-hover group">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Trained Models</span>
+            <div className="p-2 rounded-xl bg-purple-500/15 border border-purple-400/30 text-purple-400 group-hover:scale-110 transition duration-300 shadow-[0_0_15px_rgba(168,85,247,0.3)]">
+              <BrainCircuit className="w-4 h-4 drop-shadow-[0_0_6px_rgba(168,85,247,0.8)]" />
+            </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-soc-textPrimary">{stats.models}</span>
-            <span className="text-xs text-soc-textMuted">Scikit-learn / RF</span>
+          <div className="mt-4 flex items-baseline justify-between">
+            <span className="text-3xl font-extrabold font-mono text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]">
+              {stats.models}
+            </span>
+            <span className="text-xs text-slate-400 font-mono">Classifiers</span>
           </div>
-          <div className="mt-3 text-[11px] text-soc-textMuted flex items-center justify-between">
-            <span>Held-out evaluation</span>
+          <div className="mt-4 pt-3 border-t border-white/5 text-[11px] flex items-center justify-between">
+            <span className="text-slate-400">Held-Out Eval</span>
             <button
               onClick={() => onNavigate('models')}
-              className="text-purple-400 hover:underline flex items-center"
+              className="text-purple-300 hover:text-purple-200 font-semibold flex items-center transition"
             >
               Train <ArrowUpRight className="w-3 h-3 ml-0.5" />
             </button>
           </div>
         </div>
 
-        <div className="p-5 rounded-xl bg-soc-card border border-soc-border hover:border-soc-borderHighlight transition">
-          <div className="flex items-center justify-between text-soc-textSecondary">
-            <span className="text-xs font-medium uppercase tracking-wider">Investigations</span>
-            <SearchCode className="w-4 h-4 text-amber-400" />
+        <div className="p-5 rounded-2xl glass-card glass-card-hover group">
+          <div className="flex items-center justify-between text-slate-400">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">Investigations</span>
+            <div className="p-2 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-400 group-hover:scale-110 transition duration-300 shadow-[0_0_15px_rgba(245,158,11,0.3)]">
+              <SearchCode className="w-4 h-4 drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
+            </div>
           </div>
-          <div className="mt-3 flex items-baseline justify-between">
-            <span className="text-2xl font-bold font-mono text-soc-textPrimary">{stats.investigations}</span>
-            <span className="text-xs text-soc-textMuted">Multi-agent verified</span>
+          <div className="mt-4 flex items-baseline justify-between">
+            <span className="text-3xl font-extrabold font-mono text-white tracking-tight drop-shadow-[0_0_12px_rgba(255,255,255,0.2)]">
+              {stats.investigations}
+            </span>
+            <span className="text-xs text-slate-400 font-mono">Verified Cases</span>
           </div>
-          <div className="mt-3 text-[11px] text-soc-textMuted flex items-center justify-between">
-            <span>7 Specialized Agents</span>
+          <div className="mt-4 pt-3 border-t border-white/5 text-[11px] flex items-center justify-between">
+            <span className="text-slate-400">7 Multi-Agents</span>
             <button
               onClick={() => onNavigate('investigation')}
-              className="text-amber-400 hover:underline flex items-center"
+              className="text-amber-300 hover:text-amber-200 font-semibold flex items-center transition"
             >
-              Workspace <ArrowUpRight className="w-3 h-3 ml-0.5" />
+              Studio <ArrowUpRight className="w-3 h-3 ml-0.5" />
             </button>
           </div>
         </div>
@@ -143,89 +170,97 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ health, onNavigate }
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left Column (2 spans): System Readiness & Pipeline */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Framework Workflow Overview */}
-          <div className="p-5 rounded-xl bg-soc-card border border-soc-border">
-            <h3 className="text-sm font-semibold text-soc-textPrimary uppercase tracking-wider flex items-center space-x-2">
-              <Layers className="w-4 h-4 text-soc-accentTeal" />
-              <span>Multi-Agent Investigation Architecture</span>
-            </h3>
-            <p className="text-xs text-soc-textSecondary mt-1">
+          {/* Framework Workflow Overview in Glass Panel */}
+          <div className="p-6 rounded-2xl glass-card space-y-4">
+            <div className="flex items-center space-x-2.5">
+              <div className="p-1.5 rounded-lg bg-teal-500/15 border border-teal-400/30 text-teal-400">
+                <Layers className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                Multi-Agent Investigation Architecture
+              </h3>
+            </div>
+            <p className="text-xs text-slate-300/80 leading-relaxed">
               End-to-end evidence-based lifecycle: from raw network record detection to verified incident reporting.
             </p>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-              <div className="p-3.5 rounded-lg bg-soc-surface border border-soc-border">
-                <div className="flex items-center space-x-2 text-soc-accentTeal font-semibold text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+              <div className="p-4 rounded-xl glass-surface space-y-1.5 hover:border-teal-500/30 transition">
+                <div className="flex items-center space-x-2 text-teal-300 font-semibold text-xs">
                   <span>1. Detection & Evidence</span>
                 </div>
-                <p className="text-[11px] text-soc-textSecondary mt-1.5 leading-relaxed">
-                  Trained ML classifiers detect suspicious flow signatures and register immutable evidence references (EVD-UIDs).
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Trained ML models detect anomalies and bind immutable evidence references (<span className="text-teal-300 font-mono">EVD-UID</span>).
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-soc-surface border border-soc-border">
-                <div className="flex items-center space-x-2 text-soc-accentBlue font-semibold text-xs">
+              <div className="p-4 rounded-xl glass-surface space-y-1.5 hover:border-blue-500/30 transition">
+                <div className="flex items-center space-x-2 text-blue-300 font-semibold text-xs">
                   <span>2. Multi-Agent Analysis</span>
                 </div>
-                <p className="text-[11px] text-soc-textSecondary mt-1.5 leading-relaxed">
-                  Data, Network, and Log agents cross-examine flow parameters, correlate auth events, and compute SHAP explanations.
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Data, Network, and Log agents cross-examine telemetry, correlate authentication logs, and compute SHAP feature weights.
                 </p>
               </div>
 
-              <div className="p-3.5 rounded-lg bg-soc-surface border border-soc-border">
-                <div className="flex items-center space-x-2 text-amber-400 font-semibold text-xs">
+              <div className="p-4 rounded-xl glass-surface space-y-1.5 hover:border-amber-500/30 transition">
+                <div className="flex items-center space-x-2 text-amber-300 font-semibold text-xs">
                   <span>3. Verification & Report</span>
                 </div>
-                <p className="text-[11px] text-soc-textSecondary mt-1.5 leading-relaxed">
-                  Verification Agent challenges ungrounded claims, checks contradictions, and outputs evidence-linked reports.
+                <p className="text-[11px] text-slate-400 leading-relaxed">
+                  Verification agent challenges unsupported claims, flags contradictions, and compiles audit-ready reports.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Subsystem Readiness Checklist */}
-          <div className="p-5 rounded-xl bg-soc-card border border-soc-border">
-            <h3 className="text-sm font-semibold text-soc-textPrimary uppercase tracking-wider flex items-center space-x-2">
-              <Server className="w-4 h-4 text-soc-accentBlue" />
-              <span>Subsystem Connectivity & Health</span>
-            </h3>
+          {/* Subsystem Readiness Checklist in Glass Panel */}
+          <div className="p-6 rounded-2xl glass-card space-y-4">
+            <div className="flex items-center space-x-2.5">
+              <div className="p-1.5 rounded-lg bg-blue-500/15 border border-blue-400/30 text-blue-400">
+                <Server className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+                Subsystem Connectivity & Health
+              </h3>
+            </div>
 
-            <div className="mt-4 space-y-2 text-xs">
-              <div className="flex items-center justify-between p-3 rounded-lg bg-soc-surface border border-soc-border">
+            <div className="space-y-2.5 text-xs">
+              <div className="flex items-center justify-between p-3.5 rounded-xl glass-surface">
                 <div className="flex items-center space-x-3">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
                   <div>
-                    <p className="font-medium text-soc-textPrimary">Relational Storage & Schema</p>
-                    <p className="text-[11px] text-soc-textSecondary">{health?.database?.message}</p>
+                    <p className="font-semibold text-slate-200">Relational Storage & Schema</p>
+                    <p className="text-[11px] text-slate-400">{health?.database?.message}</p>
                   </div>
                 </div>
-                <span className="font-mono text-[11px] text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30">
+                <span className="font-mono text-[10px] text-emerald-300 font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
                   READY
                 </span>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg bg-soc-surface border border-soc-border">
+              <div className="flex items-center justify-between p-3.5 rounded-xl glass-surface">
                 <div className="flex items-center space-x-3">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
                   <div>
-                    <p className="font-medium text-soc-textPrimary">Storage Volumes (Uploads & Artifacts)</p>
-                    <p className="text-[11px] text-soc-textSecondary">{health?.storage?.message}</p>
+                    <p className="font-semibold text-slate-200">Storage Volumes (Uploads & Artifacts)</p>
+                    <p className="text-[11px] text-slate-400">{health?.storage?.message}</p>
                   </div>
                 </div>
-                <span className="font-mono text-[11px] text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/30">
+                <span className="font-mono text-[10px] text-emerald-300 font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 shadow-[0_0_10px_rgba(16,185,129,0.2)]">
                   READY
                 </span>
               </div>
 
-              <div className="flex items-center justify-between p-3 rounded-lg bg-soc-surface border border-soc-border">
+              <div className="flex items-center justify-between p-3.5 rounded-xl glass-surface">
                 <div className="flex items-center space-x-3">
-                  <CheckCircle2 className="w-4 h-4 text-soc-accentTeal" />
+                  <CheckCircle2 className="w-4 h-4 text-teal-400 drop-shadow-[0_0_6px_rgba(45,212,191,0.8)]" />
                   <div>
-                    <p className="font-medium text-soc-textPrimary">Generative AI Provider Interface</p>
-                    <p className="text-[11px] text-soc-textSecondary">{health?.ai_service?.message}</p>
+                    <p className="font-semibold text-slate-200">Generative AI Provider Interface</p>
+                    <p className="text-[11px] text-slate-400">{health?.ai_service?.message}</p>
                   </div>
                 </div>
-                <span className="font-mono text-[11px] text-soc-accentTeal px-2 py-0.5 rounded bg-soc-accentTeal/10 border border-soc-accentTeal/30">
+                <span className="font-mono text-[10px] text-teal-300 font-bold px-2.5 py-1 rounded-full bg-teal-500/15 border border-teal-500/30 shadow-[0_0_10px_rgba(20,184,166,0.2)]">
                   {health?.ai_service?.details?.provider === 'gemini' ? 'GEMINI API' : 'LOCAL DET'}
                 </span>
               </div>
@@ -235,71 +270,72 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({ health, onNavigate }
 
         {/* Right Column: Quick SOC Actions & Getting Started */}
         <div className="space-y-6">
-          <div className="p-5 rounded-xl bg-soc-card border border-soc-border">
-            <h3 className="text-sm font-semibold text-soc-textPrimary uppercase tracking-wider">
-              Quick SOC Workflow
+          <div className="p-6 rounded-2xl glass-card space-y-4">
+            <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-teal-300" />
+              <span>Project Walkthrough Guide</span>
             </h3>
-            <p className="text-xs text-soc-textSecondary mt-1">
-              Final Year MCA Project Evaluation Walkthrough:
+            <p className="text-xs text-slate-400">
+              Final Year MCA Project Evaluation Steps:
             </p>
 
-            <ol className="mt-4 space-y-3 text-xs">
-              <li className="flex items-start space-x-2.5">
-                <span className="w-5 h-5 rounded-full bg-soc-surface border border-soc-border flex items-center justify-center font-mono text-[10px] text-soc-accentTeal shrink-0">
+            <ol className="space-y-3.5 text-xs pt-1">
+              <li className="flex items-start space-x-3">
+                <span className="w-6 h-6 rounded-lg glass-surface flex items-center justify-center font-mono text-[11px] font-bold text-teal-300 shrink-0 border border-teal-400/30 shadow-sm">
                   1
                 </span>
                 <div>
-                  <p className="font-medium text-soc-textPrimary">Upload Dataset</p>
-                  <p className="text-[11px] text-soc-textSecondary">
-                    Upload CICIDS2017 or UNSW-NB15 CSV or load bundled synthetic samples.
+                  <p className="font-semibold text-slate-200">Upload Dataset</p>
+                  <p className="text-[11px] text-slate-400">
+                    Upload CICIDS2017 or UNSW-NB15 CSV or load bundled samples.
                   </p>
                 </div>
               </li>
 
-              <li className="flex items-start space-x-2.5">
-                <span className="w-5 h-5 rounded-full bg-soc-surface border border-soc-border flex items-center justify-center font-mono text-[10px] text-soc-accentTeal shrink-0">
+              <li className="flex items-start space-x-3">
+                <span className="w-6 h-6 rounded-lg glass-surface flex items-center justify-center font-mono text-[11px] font-bold text-teal-300 shrink-0 border border-teal-400/30 shadow-sm">
                   2
                 </span>
                 <div>
-                  <p className="font-medium text-soc-textPrimary">Train Intrusion Classifier</p>
-                  <p className="text-[11px] text-soc-textSecondary">
-                    Fit model with target leakage prevention and view held-out confusion matrix.
+                  <p className="font-semibold text-slate-200">Train Intrusion Classifier</p>
+                  <p className="text-[11px] text-slate-400">
+                    Fit model with target leakage prevention and view held-out metrics.
                   </p>
                 </div>
               </li>
 
-              <li className="flex items-start space-x-2.5">
-                <span className="w-5 h-5 rounded-full bg-soc-surface border border-soc-border flex items-center justify-center font-mono text-[10px] text-soc-accentTeal shrink-0">
+              <li className="flex items-start space-x-3">
+                <span className="w-6 h-6 rounded-lg glass-surface flex items-center justify-center font-mono text-[11px] font-bold text-teal-300 shrink-0 border border-teal-400/30 shadow-sm">
                   3
                 </span>
                 <div>
-                  <p className="font-medium text-soc-textPrimary">Inspect Suspicious Alert</p>
-                  <p className="text-[11px] text-soc-textSecondary">
-                    Evaluate prediction confidence and trigger multi-agent investigation.
+                  <p className="font-semibold text-slate-200">Inspect Suspicious Alert</p>
+                  <p className="text-[11px] text-slate-400">
+                    Triage prediction confidence and trigger multi-agent investigation.
                   </p>
                 </div>
               </li>
 
-              <li className="flex items-start space-x-2.5">
-                <span className="w-5 h-5 rounded-full bg-soc-surface border border-soc-border flex items-center justify-center font-mono text-[10px] text-soc-accentTeal shrink-0">
+              <li className="flex items-start space-x-3">
+                <span className="w-6 h-6 rounded-lg glass-surface flex items-center justify-center font-mono text-[11px] font-bold text-teal-300 shrink-0 border border-teal-400/30 shadow-sm">
                   4
                 </span>
                 <div>
-                  <p className="font-medium text-soc-textPrimary">Verify Evidence & Report</p>
-                  <p className="text-[11px] text-soc-textSecondary">
-                    Inspect agent findings, verify supporting evidence IDs, and export PDF/JSON.
+                  <p className="font-semibold text-slate-200">Verify Evidence & Report</p>
+                  <p className="text-[11px] text-slate-400">
+                    Verify supporting evidence IDs and export PDF/JSON report.
                   </p>
                 </div>
               </li>
             </ol>
           </div>
 
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300">
-            <div className="flex items-center space-x-2 font-semibold">
-              <AlertTriangle className="w-4 h-4 text-amber-400" />
+          <div className="p-5 rounded-2xl glass-surface border border-amber-500/30 text-xs text-amber-200/90 shadow-[0_0_20px_rgba(245,158,11,0.1)]">
+            <div className="flex items-center space-x-2 font-bold text-amber-300">
+              <AlertTriangle className="w-4 h-4 drop-shadow-[0_0_6px_rgba(245,158,11,0.8)]" />
               <span>Scientific Rigor Notice</span>
             </div>
-            <p className="text-[11px] text-amber-200/80 mt-1 leading-relaxed">
+            <p className="text-[11px] text-amber-200/70 mt-2 leading-relaxed">
               Every investigation finding strictly references immutable evidence UIDs. Interpretations are never disguised as proven facts.
             </p>
           </div>
