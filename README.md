@@ -1,10 +1,18 @@
-# Multi-Agent Generative AI Framework for Explainable Intrusion Detection and Evidence-Based Incident Investigation
+# EVIDENCEOS: Evidence-First Intrusion Investigation Workbench
 
-A modular, production-ready cybersecurity investigation platform that detects suspicious network events, coordinates specialized AI agents to investigate security alerts, explains model decisions using SHAP feature attributions, and generates audit-verifiable incident reports.
+A distinctive digital forensics instrument and multi-agent incident investigation framework for explainable intrusion detection. Built on empirical network telemetry, leak-free scikit-learn models, and cryptographic evidence registries.
 
 ---
 
-## Key Capabilities
+## EVIDENCEOS Design & Architecture Philosophy
+
+- **Forensic Case File Aesthetics**: Replaces generic dark SOC dashboards with a warm ivory (`#fcfbf9`), dark ink (`#1c1917`), and editorial serif display typography design language.
+- **Strict Evidentiary Grounding**: Every finding, claim, and hypothesis must cite immutable evidence identifiers (`EVD-UID`) traceable to raw CSV telemetry offsets and SHA-256 digests.
+- **Multi-Modal Verification**: Findings clearly distinguish *Observed Facts*, *Model Predictions*, *AI Interpretations*, *Verified Conclusions*, and *Contradicted Hypotheses* using both icons and text tags.
+- **Three-Column Investigation Studio**:
+  1. **Evidence Register**: Search, filter, and inspect immutable raw flow and syslog records.
+  2. **Event Correlation Timeline**: Chronological event sequence with distinct markers, 5-tuples, and linked incident narrative.
+  3. **Agent Findings**: 7 specialized agents reporting validated claims, confidence metrics, and flagged investigative gaps.
 
 1. **Intrusion Detection**: High-performance scikit-learn models (Random Forest, Logistic Regression) with leak-free preprocessing, class imbalance reporting, and held-out test evaluations.
 2. **Multi-Agent Orchestration**: 7 specialized agents (Data Collection, Detection, Network Analysis, Log Investigation, Explanation, Verification, and Incident Reporting) running with deterministic and optional Gemini LLM backends.
