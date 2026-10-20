@@ -1,6 +1,6 @@
 import React from 'react';
-import { Navbar } from './Navbar';
-import { Sidebar, NavTab } from './Sidebar';
+import { Header } from './Header';
+import { NavTab } from './Sidebar';
 import { HealthResponse } from '../../types';
 
 interface LayoutProps {
@@ -10,6 +10,8 @@ interface LayoutProps {
   health: HealthResponse | null;
   loading: boolean;
   onRefresh: () => void;
+  activeCaseId?: string;
+  activeCaseStatus?: string;
 }
 
 export const Layout: React.FC<LayoutProps> = ({
@@ -19,35 +21,23 @@ export const Layout: React.FC<LayoutProps> = ({
   health,
   loading,
   onRefresh,
+  activeCaseId,
+  activeCaseStatus,
 }) => {
   return (
-    <div className="relative min-h-screen text-slate-100 flex flex-col font-sans selection:bg-teal-400 selection:text-slate-950">
-      {/* Liquid Glass Dynamic Ambient Background */}
-      <div className="liquid-bg-layer">
-        <div className="liquid-orb-1" />
-        <div className="liquid-orb-2" />
-        <div className="liquid-orb-3" />
-      </div>
-
-      {/* Main Glass Application Container */}
-      <div className="relative z-10 flex flex-col min-h-screen">
-        <Navbar health={health} loading={loading} onRefresh={onRefresh} />
-        <div className="flex-1 flex overflow-hidden">
-          <Sidebar
-            activeTab={activeTab}
-            onTabChange={onTabChange}
-            badgeCounts={{
-              alerts: health?.stats?.alerts,
-              datasets: health?.stats?.datasets,
-              models: health?.stats?.models,
-              investigations: health?.stats?.investigations,
-            }}
-          />
-          <main className="flex-1 overflow-y-auto p-6 md:p-8">
-            <div className="max-w-7xl mx-auto space-y-6">{children}</div>
-          </main>
-        </div>
-      </div>
+    <div className="min-h-screen bg-[#fcfbf9] text-stone-900 flex flex-col font-sans">
+      <Header
+        activeTab={activeTab}
+        onTabChange={onTabChange}
+        health={health}
+        loading={loading}
+        onRefresh={onRefresh}
+        activeCaseId={activeCaseId}
+        activeCaseStatus={activeCaseStatus}
+      />
+      <main className="flex-1 overflow-y-auto">
+        {children}
+      </main>
     </div>
   );
 };

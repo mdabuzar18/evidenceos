@@ -39,6 +39,30 @@ export const App: React.FC = () => {
     return () => clearInterval(interval);
   }, [fetchHealth]);
 
+  // Support hash routing fallback for buttons
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace('#', '') as NavTab;
+      if (
+        [
+          'overview',
+          'alerts',
+          'datasets',
+          'models',
+          'investigation',
+          'explainability',
+          'reports',
+          'settings',
+        ].includes(hash)
+      ) {
+        setActiveTab(hash);
+      }
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
   const renderActivePage = () => {
     switch (activeTab) {
       case 'overview':
@@ -69,18 +93,20 @@ export const App: React.FC = () => {
       health={health}
       loading={loading}
       onRefresh={fetchHealth}
+      activeCaseId="CASE-2026-0842"
+      activeCaseStatus="verified"
     >
       {error && (
-        <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 flex items-center justify-between text-xs text-red-400">
+        <div className="mx-6 mt-4 p-3.5 rounded bg-vermilion-50 border border-vermilion-200 flex items-center justify-between text-xs text-vermilion-900 font-sans shadow-xs">
           <div className="flex items-center space-x-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
+            <AlertCircle className="w-4 h-4 text-vermilion-700 shrink-0" />
             <span>
-              <strong>Connection Warning:</strong> {error}. Ensure FastAPI backend is running on port 8000.
+              <strong>System Connectivity Notice:</strong> {error}. Ensure the FastAPI server is reachable on port 8000.
             </span>
           </div>
           <button
             onClick={fetchHealth}
-            className="px-2.5 py-1 rounded bg-red-500/20 hover:bg-red-500/30 font-medium flex items-center space-x-1 transition"
+            className="px-2.5 py-1 rounded bg-vermilion-100 hover:bg-vermilion-200 font-medium text-vermilion-900 text-xs flex items-center space-x-1 transition cursor-pointer"
           >
             <RefreshCw className="w-3 h-3" />
             <span>Retry</span>
