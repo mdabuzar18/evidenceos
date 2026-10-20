@@ -15,6 +15,7 @@ from desktop.views.investigation_view import InvestigationView
 from desktop.views.explorer_view import ExplorerView
 from desktop.views.explainability_view import ExplainabilityView
 from desktop.views.reports_view import ReportsView
+from desktop.views.evaluation_view import EvaluationView
 from desktop.views.settings_view import SettingsView
 
 
@@ -118,7 +119,7 @@ class MainWindow(QMainWindow):
 
         case_layout.addStretch(1)
 
-        btn_quick_investigate = QPushButton("+ Run 7-Agent Investigation")
+        btn_quick_investigate = QPushButton("+ Run Event-Centric Investigation")
         btn_quick_investigate.setObjectName("actionButton")
         btn_quick_investigate.setStyleSheet("padding: 3px 10px; font-size: 11px;")
         btn_quick_investigate.clicked.connect(lambda: self.switch_tab(3))
@@ -126,7 +127,7 @@ class MainWindow(QMainWindow):
 
         btn_quick_report = QPushButton("Export PDF Dossier")
         btn_quick_report.setStyleSheet("padding: 3px 10px; font-size: 11px;")
-        btn_quick_report.clicked.connect(lambda: self.switch_tab(6))
+        btn_quick_report.clicked.connect(lambda: self.switch_tab(7))
         case_layout.addWidget(btn_quick_report)
 
         root_layout.addWidget(case_bar)
@@ -159,9 +160,10 @@ class MainWindow(QMainWindow):
             ("◈  Security Overview", "Command Center & KPIs"),
             ("☷  Dataset Manager", "CSV Ingestion & Schema"),
             ("⚙  Model Training & Eval", "Scikit-Learn ML Pipeline"),
-            ("🔬  Investigation Studio", "7-Agent Evidence Studio"),
+            ("🔬  Investigation Studio", "Event-Centric Multi-Agent Studio"),
             ("☍  Evidence Explorer", "Relationship Node Graph"),
             ("📈  Explainability & SHAP", "Feature Attribution Rankings"),
+            ("📊  Research Evaluation", "Leak-Free Benchmarks & Ablations"),
             ("📄  Incident Reports", "ReportLab PDF & JSON Audit"),
             ("🛠  Settings & Diagnostics", "SQLite Row Counts & Config"),
         ]
@@ -184,7 +186,7 @@ class MainWindow(QMainWindow):
 
         lbl_f_title = QLabel("EVIDENCEOS RUNTIME")
         lbl_f_title.setStyleSheet("font-family: monospace; font-size: 9px; font-weight: bold; color: #64748b;")
-        lbl_f_status = QLabel("7 AI Agents Standby\nSQLite ACID Store")
+        lbl_f_status = QLabel("10 AI Agents Standby\nSQLite ACID Store")
         lbl_f_status.setStyleSheet("font-family: monospace; font-size: 10px; color: #22d3ee;")
         sb_footer_layout.addWidget(lbl_f_title)
         sb_footer_layout.addWidget(lbl_f_status)
@@ -213,6 +215,9 @@ class MainWindow(QMainWindow):
 
         self.view_explainability = ExplainabilityView()
         self.stack.addWidget(self.view_explainability)
+
+        self.view_evaluation = EvaluationView()
+        self.stack.addWidget(self.view_evaluation)
 
         self.view_reports = ReportsView()
         self.stack.addWidget(self.view_reports)

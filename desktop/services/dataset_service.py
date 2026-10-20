@@ -118,10 +118,18 @@ class DatasetService:
         filename, default_name = sample_map[key]
         source_path = os.path.join(settings.SAMPLES_DIR, filename)
 
-        if not os.path.exists(source_path):
-            raise FileNotFoundError(f"Sample file not found at {source_path}")
-
-        return DatasetService.import_csv_file(source_path, display_name=default_name, db=db)
+        close_session = False
+        if db is None:
+            db = SessionLocal()
+            close_session = True
+        try:
+            existing = db.query(Dataset).filter(Dataset.name == default_name).first()
+            if existing:
+                return existing
+            return DatasetService.import_csv_file(source_path, display_name=default_name, db=db)
+        finally:
+            if close_session:
+                db.close()
 
     @staticmethod
     def get_preview_data(dataset_id: str, limit: int = 50, db: Optional[Session] = None) -> Dict[str, Any]:

@@ -15,8 +15,15 @@ from app.models.entities import (
     Finding,
     AgentExecution,
     ModelVersion,
+    InvestigativeQuestion,
+    HypothesisRecord,
+    InvestigationPlanStep,
+    EvidenceLedgerEntry,
+    ExplanationReviewRecord,
 )
 from desktop.services.model_service import ModelService
+from app.investigation.orchestrator import EventCentricOrchestrator
+from app.investigation.models import InvestigationState
 
 
 class AgentService:
@@ -32,6 +39,11 @@ class AgentService:
                 joinedload(Investigation.findings),
                 joinedload(Investigation.agent_executions),
                 joinedload(Investigation.alert),
+                joinedload(Investigation.questions),
+                joinedload(Investigation.hypotheses),
+                joinedload(Investigation.plan_steps),
+                joinedload(Investigation.evidence_ledger),
+                joinedload(Investigation.reviews),
             ).order_by(Investigation.created_at.desc()).all()
             if not invs:
                 AgentService.seed_demo_case(db)
@@ -40,6 +52,11 @@ class AgentService:
                     joinedload(Investigation.findings),
                     joinedload(Investigation.agent_executions),
                     joinedload(Investigation.alert),
+                    joinedload(Investigation.questions),
+                    joinedload(Investigation.hypotheses),
+                    joinedload(Investigation.plan_steps),
+                    joinedload(Investigation.evidence_ledger),
+                    joinedload(Investigation.reviews),
                 ).order_by(Investigation.created_at.desc()).all()
             return invs
         finally:
@@ -58,6 +75,11 @@ class AgentService:
                 joinedload(Investigation.findings),
                 joinedload(Investigation.agent_executions),
                 joinedload(Investigation.alert),
+                joinedload(Investigation.questions),
+                joinedload(Investigation.hypotheses),
+                joinedload(Investigation.plan_steps),
+                joinedload(Investigation.evidence_ledger),
+                joinedload(Investigation.reviews),
             ).filter(Investigation.id == investigation_id).first()
         finally:
             if close_session:
@@ -313,6 +335,114 @@ class AgentService:
             )
             db.add_all([f1, f2, f3, f4])
 
+            # -------------------------------------------------------------
+            # Event-Centric Investigation: Generate Questions, Hypotheses,
+            # Plan, Evidence Ledger, and Reviews
+            # -------------------------------------------------------------
+            try:
+                orchestrator = EventCentricOrchestrator(max_rounds=2)
+                orchestrator.ensure_prototype_topology(db)
+                ec_event = orchestrator.alert_to_event(alert)
+                ec_state = InvestigationState(
+                    event=ec_event,
+                    investigation_id=inv.id,
+                    round_number=1,
+                    max_rounds=2,
+                )
+                ec_state.questions = orchestrator.question_generator.generate_questions(ec_event, round_number=1)
+                ec_state.hypotheses = orchestrator.hypothesis_generator.generate_hypotheses(ec_event)
+                ec_state.plan_steps = orchestrator.planner.plan_investigation(ec_state.hypotheses, ec_state.questions)
+                ec_evidence, ec_steps = orchestrator.coordinator.execute_plan(
+                    event=ec_event,
+                    plan_steps=ec_state.plan_steps,
+                    existing_ledger=[],
+                    db_session=db,
+                )
+                ec_state.evidence_ledger = ec_evidence
+                ec_state.plan_steps = ec_steps
+                ec_state.evaluations = orchestrator.evaluator.evaluate_hypotheses(
+                    hypotheses=ec_state.hypotheses,
+                    evidence_ledger=ec_state.evidence_ledger,
+                    event=ec_event,
+                )
+                _, loop_reason = orchestrator.flow_controller.evaluate_loop_state(ec_state)
+                ec_state.termination_reason = loop_reason
+                ec_state.is_complete = True
+                ec_report = orchestrator.explanation_generator.generate_report(ec_state)
+                ec_state.review = orchestrator.reviewer.review_report(ec_report, ec_state)
+
+                # Persist Event-Centric entities
+                db.query(InvestigativeQuestion).filter(InvestigativeQuestion.investigation_id == inv.id).delete()
+                db.query(HypothesisRecord).filter(HypothesisRecord.investigation_id == inv.id).delete()
+                db.query(InvestigationPlanStep).filter(InvestigationPlanStep.investigation_id == inv.id).delete()
+                db.query(EvidenceLedgerEntry).filter(EvidenceLedgerEntry.investigation_id == inv.id).delete()
+                db.query(ExplanationReviewRecord).filter(ExplanationReviewRecord.investigation_id == inv.id).delete()
+
+                for q in ec_state.questions:
+                    db.add(InvestigativeQuestion(
+                        investigation_id=inv.id,
+                        round_number=q.round_number,
+                        question_uid=q.question_uid,
+                        question_text=q.question_text,
+                        missing_info_type=q.missing_info_type,
+                        target_source=q.target_source,
+                        status=q.status,
+                        result_summary=q.result_summary,
+                    ))
+                for h in ec_state.hypotheses:
+                    db.add(HypothesisRecord(
+                        investigation_id=inv.id,
+                        hypothesis_uid=h.hypothesis_uid,
+                        category=h.category,
+                        statement=h.statement,
+                        rationale=h.rationale,
+                        status=h.status,
+                        evaluation_explanation=h.evaluation_explanation,
+                        supporting_evidence_uids_json=json.dumps(h.supporting_evidence_uids),
+                        contradicting_evidence_uids_json=json.dumps(h.contradicting_evidence_uids),
+                    ))
+                for s in ec_state.plan_steps:
+                    db.add(InvestigationPlanStep(
+                        investigation_id=inv.id,
+                        step_index=s.step_index,
+                        hypothesis_uid=s.hypothesis_uid,
+                        question_uid=s.question_uid,
+                        target_source=s.target_source,
+                        planned_action=s.planned_action,
+                        actual_result=s.actual_result,
+                        status=s.status,
+                    ))
+                for e in ec_state.evidence_ledger:
+                    db.add(EvidenceLedgerEntry(
+                        investigation_id=inv.id,
+                        evidence_uid=e.evidence_uid,
+                        event_id=e.event_id,
+                        source_type=e.source_type,
+                        observed_fact=e.observed_fact,
+                        hypothesis_association=e.hypothesis_association,
+                        relation_type=e.relation_type,
+                        provenance=e.provenance,
+                        verification_status=e.verification_status,
+                        raw_payload_json=json.dumps(e.raw_payload),
+                        content_hash=e.content_hash,
+                    ))
+                if ec_state.review:
+                    db.add(ExplanationReviewRecord(
+                        investigation_id=inv.id,
+                        reviewer_type=ec_state.review.reviewer_type,
+                        attack_type_score=ec_state.review.attack_type_score,
+                        entity_id_score=ec_state.review.entity_id_score,
+                        completeness_score=ec_state.review.completeness_score,
+                        unsupported_claims_flagged_json=json.dumps(ec_state.review.unsupported_claims_flagged),
+                        limitations_noted=ec_state.review.limitations_noted,
+                        human_verdict="pending",
+                        reviewer_notes=ec_state.review.reviewer_notes,
+                    ))
+                inv.rounds_count = ec_state.round_number
+                inv.termination_reason = ec_state.termination_reason
+            except Exception:
+                pass
+
             # Enforce verification integrity: mark verified ONLY when evidence checks pass
             inv.status = "verified" if (evidence_valid and hash_valid) else "needs_review"
             alert.status = "investigating"
@@ -340,6 +470,19 @@ class AgentService:
         finally:
             if close_session:
                 db.close()
+
+    @staticmethod
+    def run_event_centric_workflow(
+        alert_id: str,
+        db: Optional[Session] = None,
+        max_rounds: int = 2,
+    ) -> Tuple[InvestigationState, Dict[str, Any], Investigation]:
+        """
+        Executes the full 10-Agent Event-Centric Investigation Workflow
+        with multi-round bounded flow control.
+        """
+        orchestrator = EventCentricOrchestrator(max_rounds=max_rounds)
+        return orchestrator.run_investigation(alert_id, db=db, max_rounds=max_rounds)
 
     @staticmethod
     def seed_demo_case(db: Optional[Session] = None) -> Investigation:

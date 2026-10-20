@@ -10,11 +10,11 @@ from desktop.views.explorer_view import EvidenceGraphWidget
 
 def test_main_window_structure_and_navigation(qapp):
     window = MainWindow()
-    assert window.stack.count() == 8
-    assert window.nav_list.count() == 8
+    assert window.stack.count() == 9
+    assert window.nav_list.count() == 9
 
-    # Test switching to every tab
-    for i in range(8):
+    # Test switching to every tab (including Research Evaluation)
+    for i in range(9):
         window.switch_tab(i)
         assert window.stack.currentIndex() == i
         assert window.nav_list.currentRow() == i

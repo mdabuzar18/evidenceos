@@ -167,6 +167,10 @@ def load_sample_dataset(
             detail=f"Sample file '{filename}' was not found in {settings.SAMPLES_DIR}.",
         )
 
+    existing = db.query(Dataset).filter(Dataset.name == default_name).first()
+    if existing:
+        return _format_dataset_response(existing)
+
     # Copy sample to uploads directory so it can be managed independently
     dest_filename = f"loaded_{filename}"
     dest_path = os.path.join(settings.UPLOAD_DIR, dest_filename)
