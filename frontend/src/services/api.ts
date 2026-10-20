@@ -1,16 +1,23 @@
-import { HealthResponse } from '../types';
+import { HealthResponse, DatasetItem, DatasetPreviewData } from '../types';
 
 const API_BASE = '/api/v1';
 
 async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
   const url = `${API_BASE}${endpoint}`;
   try {
+    const isFormData = options?.body instanceof FormData;
+    const headers: Record<string, string> = {};
+
+    if (!isFormData) {
+      headers['Content-Type'] = 'application/json';
+    }
+
     const response = await fetch(url, {
+      ...options,
       headers: {
-        'Content-Type': 'application/json',
+        ...headers,
         ...options?.headers,
       },
-      ...options,
     });
 
     if (!response.ok) {
@@ -21,7 +28,7 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
           errorMsg = typeof errJson.detail === 'string' ? errJson.detail : JSON.stringify(errJson.detail);
         }
       } catch {
-        // Fallback to status text
+        // Fallback
       }
       throw new Error(errorMsg);
     }
@@ -34,5 +41,37 @@ async function request<T>(endpoint: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // Health
   getHealth: () => request<HealthResponse>('/health'),
+
+  // Datasets
+  getDatasets: () => request<DatasetItem[]>('/datasets'),
+  getDataset: (id: string) => request<DatasetItem>(`/datasets/${id}`),
+  getDatasetPreview: (id: string, limit: number = 20) =>
+    request<DatasetPreviewData>(`/datasets/${id}/preview?limit=${limit}`),
+  loadSampleDataset: (sampleType: 'cicids2017' | 'unsw_nb15') =>
+    request<DatasetItem>('/datasets/load-sample', {
+      method: 'POST',
+      body: JSON.stringify({ sample_type: sampleType }),
+    }),
+  uploadDataset: (file: File, datasetName?: string) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (datasetName) {
+      formData.append('dataset_name', datasetName);
+    }
+    return request<DatasetItem>('/datasets/upload', {
+      method: 'POST',
+      body: formData,
+    });
+  },
+  updateTargetColumn: (id: string, targetColumn: string) =>
+    request<DatasetItem>(`/datasets/${id}/target`, {
+      method: 'PUT',
+      body: JSON.stringify({ target_column: targetColumn }),
+    }),
+  deleteDataset: (id: string) =>
+    request<{ dataset_id: string; message: string; success: boolean }>(`/datasets/${id}`, {
+      method: 'DELETE',
+    }),
 };

@@ -32,7 +32,7 @@ export interface HealthResponse {
   };
 }
 
-export interface DatasetSummary {
+export interface DatasetItem {
   id: string;
   name: string;
   filename: string;
@@ -40,9 +40,22 @@ export interface DatasetSummary {
   row_count: number;
   column_count: number;
   columns: string[];
+  data_types: Record<string, string>;
+  missing_values: Record<string, number>;
+  duplicate_count: number;
   target_column: string | null;
+  label_distribution: Record<string, number>;
   status: string;
+  error_message: string | null;
   created_at: string;
+  updated_at: string;
+}
+
+export interface DatasetPreviewData {
+  dataset_id: string;
+  columns: string[];
+  preview_rows: Record<string, any>[];
+  total_rows: number;
 }
 
 export interface AlertSummary {
