@@ -24,12 +24,39 @@ A distinctive digital forensics instrument and multi-agent incident investigatio
 
 ## Technology Stack
 
-- **Frontend**: React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons, Recharts
+- **Native Desktop GUI**: Python 3.12, PySide6 (Qt for Python), Custom `QPainter` canvas visualizations, asynchronous background worker threads (`QRunnable`/`QThreadPool`)
+- **Frontend (Legacy Web)**: React 18, Vite, TypeScript, Tailwind CSS, Lucide Icons
 - **Backend**: Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2
 - **Database**: SQLite (ACID-compliant relational storage)
 - **Machine Learning & XAI**: Scikit-learn, Pandas, NumPy, SHAP
 - **Generative AI**: Google Gemini API via unified provider interface with deterministic local fallback
+- **Report Generation**: ReportLab PDF and structured JSON
 - **Testing**: Pytest, HTTPX
+
+---
+
+## Running the Native Desktop Application (Cross-Platform)
+
+The desktop application runs natively across macOS, Linux, and Windows without browsers, HTML, or WebEngine, providing direct in-process access to the SQLite database, scikit-learn models, SHAP explainability, 7 investigation agents, and ReportLab PDF generator.
+
+### On macOS / Linux:
+```bash
+./scripts/run_desktop.sh
+```
+Or directly via Python:
+```bash
+PYTHONPATH=.:backend backend/.venv/bin/python3 desktop/main.py
+```
+
+### On Windows 10 / Windows 11:
+```bat
+scripts\run_desktop.bat
+```
+Or in PowerShell:
+```powershell
+$env:PYTHONPATH=".;backend"
+backend\.venv\Scripts\python.exe desktop\main.py
+```
 
 ---
 

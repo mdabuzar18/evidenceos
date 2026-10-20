@@ -139,6 +139,18 @@ def create_investigation(req: InvestigationCreateRequest, db: Session = Depends(
             detail=f"Alert '{req.alert_id}' not found.",
         )
 
+    # Check if investigation already exists for this alert
+    existing = db.query(Investigation).filter(Investigation.alert_id == alert.id).first()
+    if existing:
+        existing.status = "open"
+        if req.analyst_notes:
+            existing.analyst_notes = req.analyst_notes
+        existing.updated_at = datetime.now(timezone.utc)
+        alert.status = "investigating"
+        db.commit()
+        db.refresh(existing)
+        return _format_investigation(existing)
+
     alert.status = "investigating"
     inv = Investigation(
         alert_id=alert.id,

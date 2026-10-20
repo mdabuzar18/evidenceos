@@ -1,12 +1,22 @@
+import os
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
+from PySide6.QtWidgets import QApplication
 
 from app.main import app
 from app.database.base import Base
 from app.database.session import get_db
+
+@pytest.fixture(scope="session")
+def qapp():
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
+    instance = QApplication.instance()
+    if instance is None:
+        instance = QApplication(["-platform", "offscreen"])
+    yield instance
 
 # Use an in-memory SQLite database for test isolation
 SQLALCHEMY_DATABASE_URL = "sqlite:///:memory:"
