@@ -4,7 +4,7 @@ import hashlib
 import time
 from datetime import datetime, timezone
 from typing import List, Dict, Any, Optional, Tuple
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
 from app.core.config import settings
 from app.database.session import SessionLocal
@@ -20,6 +20,7 @@ from app.models.entities import (
     InvestigationPlanStep,
     EvidenceLedgerEntry,
     ExplanationReviewRecord,
+    AnalystReviewAction,
 )
 from desktop.services.model_service import ModelService
 from app.investigation.orchestrator import EventCentricOrchestrator
@@ -35,28 +36,30 @@ class AgentService:
             close_session = True
         try:
             invs = db.query(Investigation).options(
-                joinedload(Investigation.evidence_records),
-                joinedload(Investigation.findings),
-                joinedload(Investigation.agent_executions),
+                selectinload(Investigation.evidence_records),
+                selectinload(Investigation.findings),
+                selectinload(Investigation.agent_executions),
                 joinedload(Investigation.alert),
-                joinedload(Investigation.questions),
-                joinedload(Investigation.hypotheses),
-                joinedload(Investigation.plan_steps),
-                joinedload(Investigation.evidence_ledger),
-                joinedload(Investigation.reviews),
+                selectinload(Investigation.questions),
+                selectinload(Investigation.hypotheses),
+                selectinload(Investigation.plan_steps),
+                selectinload(Investigation.evidence_ledger),
+                selectinload(Investigation.reviews),
+                selectinload(Investigation.review_actions).joinedload(AnalystReviewAction.audit_event),
             ).order_by(Investigation.created_at.desc()).all()
             if not invs:
                 AgentService.seed_demo_case(db)
                 invs = db.query(Investigation).options(
-                    joinedload(Investigation.evidence_records),
-                    joinedload(Investigation.findings),
-                    joinedload(Investigation.agent_executions),
+                    selectinload(Investigation.evidence_records),
+                    selectinload(Investigation.findings),
+                    selectinload(Investigation.agent_executions),
                     joinedload(Investigation.alert),
-                    joinedload(Investigation.questions),
-                    joinedload(Investigation.hypotheses),
-                    joinedload(Investigation.plan_steps),
-                    joinedload(Investigation.evidence_ledger),
-                    joinedload(Investigation.reviews),
+                    selectinload(Investigation.questions),
+                    selectinload(Investigation.hypotheses),
+                    selectinload(Investigation.plan_steps),
+                    selectinload(Investigation.evidence_ledger),
+                    selectinload(Investigation.reviews),
+                    selectinload(Investigation.review_actions).joinedload(AnalystReviewAction.audit_event),
                 ).order_by(Investigation.created_at.desc()).all()
             return invs
         finally:
@@ -71,15 +74,16 @@ class AgentService:
             close_session = True
         try:
             return db.query(Investigation).options(
-                joinedload(Investigation.evidence_records),
-                joinedload(Investigation.findings),
-                joinedload(Investigation.agent_executions),
+                selectinload(Investigation.evidence_records),
+                selectinload(Investigation.findings),
+                selectinload(Investigation.agent_executions),
                 joinedload(Investigation.alert),
-                joinedload(Investigation.questions),
-                joinedload(Investigation.hypotheses),
-                joinedload(Investigation.plan_steps),
-                joinedload(Investigation.evidence_ledger),
-                joinedload(Investigation.reviews),
+                selectinload(Investigation.questions),
+                selectinload(Investigation.hypotheses),
+                selectinload(Investigation.plan_steps),
+                selectinload(Investigation.evidence_ledger),
+                selectinload(Investigation.reviews),
+                selectinload(Investigation.review_actions).joinedload(AnalystReviewAction.audit_event),
             ).filter(Investigation.id == investigation_id).first()
         finally:
             if close_session:
@@ -476,13 +480,17 @@ class AgentService:
         alert_id: str,
         db: Optional[Session] = None,
         max_rounds: int = 2,
+        on_execution_event=None,
     ) -> Tuple[InvestigationState, Dict[str, Any], Investigation]:
         """
         Executes the full 10-Agent Event-Centric Investigation Workflow
         with multi-round bounded flow control.
         """
         orchestrator = EventCentricOrchestrator(max_rounds=max_rounds)
-        return orchestrator.run_investigation(alert_id, db=db, max_rounds=max_rounds)
+        return orchestrator.run_investigation(
+            alert_id, db=db, max_rounds=max_rounds,
+            on_execution_event=on_execution_event,
+        )
 
     @staticmethod
     def seed_demo_case(db: Optional[Session] = None) -> Investigation:

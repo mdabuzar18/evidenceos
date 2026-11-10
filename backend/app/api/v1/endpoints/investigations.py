@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from app.database.session import get_db
 from app.models.entities import (
     Investigation,
@@ -12,6 +13,8 @@ from app.models.entities import (
     Finding,
     AgentExecution,
     IncidentReport,
+    EvidenceArtifact,
+    InvestigationAuditEvent,
 )
 from app.schemas.investigation import (
     InvestigationResponse,
@@ -19,7 +22,15 @@ from app.schemas.investigation import (
     EvidenceRecordResponse,
     FindingResponse,
     AgentExecutionResponse,
+    AnalystReviewActionCreate,
+    AnalystReviewActionResponse,
+    CustodyActionCreate,
+    EvidenceArtifactResponse,
+    AuditEventResponse,
+    EvidenceCustodyResponse,
+    InvestigationAuditResponse,
 )
+from app.audit.service import AuditService
 
 router = APIRouter()
 
@@ -94,6 +105,23 @@ def _format_investigation(inv: Investigation) -> InvestigationResponse:
             )
         )
 
+    review_actions = []
+    for action in sorted(getattr(inv, "review_actions", []) or [], key=lambda x: x.created_at, reverse=True):
+        audit_event = next(
+            (event for event in (getattr(inv, "audit_events", []) or []) if event.id == action.audit_event_id),
+            None,
+        )
+        review_actions.append({
+            "id": action.id,
+            "investigation_id": action.investigation_id,
+            "actor": audit_event.actor if audit_event else "unknown",
+            "previous_verdict": action.previous_verdict,
+            "verdict": action.verdict,
+            "notes": action.notes,
+            "created_at": action.created_at,
+            "event_hash": audit_event.event_hash if audit_event else "",
+        })
+
     return InvestigationResponse(
         id=inv.id,
         alert_id=inv.alert_id,
@@ -107,6 +135,184 @@ def _format_investigation(inv: Investigation) -> InvestigationResponse:
         evidence_records=evd_list,
         findings=fnd_list,
         agent_executions=agent_list,
+        review_actions=review_actions,
+    )
+
+
+def _audit_event_response(event: InvestigationAuditEvent) -> AuditEventResponse:
+    try:
+        payload = json.loads(event.payload_json or "{}")
+        if not isinstance(payload, dict):
+            payload = {}
+    except (TypeError, ValueError):
+        payload = {}
+    return AuditEventResponse(
+        id=event.id,
+        sequence=event.sequence,
+        event_type=event.event_type,
+        subject_type=event.subject_type,
+        subject_id=event.subject_id,
+        actor=event.actor,
+        occurred_at=event.occurred_at,
+        payload=payload,
+        previous_event_hash=event.previous_event_hash,
+        event_hash=event.event_hash,
+    )
+
+
+@router.get("/{investigation_id}/audit", response_model=InvestigationAuditResponse)
+def get_investigation_audit(investigation_id: str, db: Session = Depends(get_db)):
+    if not db.query(Investigation).filter(Investigation.id == investigation_id).first():
+        raise HTTPException(status_code=404, detail="Investigation was not found.")
+    events = (
+        db.query(InvestigationAuditEvent)
+        .filter(InvestigationAuditEvent.investigation_id == investigation_id)
+        .order_by(InvestigationAuditEvent.sequence.asc())
+        .all()
+    )
+    valid, errors = AuditService.verify_chain(db, investigation_id)
+    return InvestigationAuditResponse(
+        investigation_id=investigation_id,
+        events=[_audit_event_response(event) for event in events],
+        chain_valid=valid,
+        errors=errors,
+    )
+
+
+@router.get("/{investigation_id}/review-actions", response_model=List[AnalystReviewActionResponse])
+def list_review_actions(investigation_id: str, db: Session = Depends(get_db)):
+    if not db.query(Investigation).filter(Investigation.id == investigation_id).first():
+        raise HTTPException(status_code=404, detail="Investigation was not found.")
+    actions = AuditService.list_review_actions(db, investigation_id)
+    responses = []
+    for action in actions:
+        event = db.query(InvestigationAuditEvent).filter(
+            InvestigationAuditEvent.id == action.audit_event_id
+        ).first()
+        if not event:
+            continue
+        responses.append(AnalystReviewActionResponse(
+            id=action.id,
+            investigation_id=action.investigation_id,
+            actor=event.actor,
+            previous_verdict=action.previous_verdict,
+            verdict=action.verdict,
+            notes=action.notes,
+            created_at=action.created_at,
+            event_hash=event.event_hash,
+        ))
+    return responses
+
+
+@router.post(
+    "/{investigation_id}/review-actions",
+    response_model=AnalystReviewActionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_review_action(
+    investigation_id: str,
+    req: AnalystReviewActionCreate,
+    db: Session = Depends(get_db),
+):
+    try:
+        action = AuditService.record_review_action(
+            db,
+            investigation_id=investigation_id,
+            verdict=req.verdict,
+            notes=req.notes,
+            actor="api_client",
+        )
+        db.commit()
+        db.refresh(action)
+        event = db.query(InvestigationAuditEvent).filter(
+            InvestigationAuditEvent.id == action.audit_event_id
+        ).first()
+        return AnalystReviewActionResponse(
+            id=action.id,
+            investigation_id=action.investigation_id,
+            actor=event.actor,
+            previous_verdict=action.previous_verdict,
+            verdict=action.verdict,
+            notes=action.notes,
+            created_at=action.created_at,
+            event_hash=event.event_hash,
+        )
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 422, detail=str(exc))
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Concurrent audit write; retry the review action.") from exc
+
+
+@router.post(
+    "/{investigation_id}/evidence/{evidence_uid}/custody",
+    response_model=EvidenceCustodyResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def append_evidence_custody_action(
+    investigation_id: str,
+    evidence_uid: str,
+    req: CustodyActionCreate,
+    db: Session = Depends(get_db),
+):
+    try:
+        artifact, _event = AuditService.record_custody_action(
+            db,
+            investigation_id=investigation_id,
+            evidence_uid=evidence_uid,
+            action=req.action,
+            actor="api_client",
+            details=req.details,
+        )
+        db.commit()
+        db.refresh(artifact)
+        return _custody_response(db, investigation_id, artifact)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=404 if "not found" in str(exc).lower() else 422, detail=str(exc))
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Concurrent audit write; retry the custody action.") from exc
+
+
+@router.get(
+    "/{investigation_id}/evidence/{evidence_uid}/custody",
+    response_model=EvidenceCustodyResponse,
+)
+def get_evidence_custody(investigation_id: str, evidence_uid: str, db: Session = Depends(get_db)):
+    artifact = db.query(EvidenceArtifact).filter(
+        EvidenceArtifact.investigation_id == investigation_id,
+        EvidenceArtifact.evidence_uid == evidence_uid,
+    ).order_by(EvidenceArtifact.created_at.desc()).first()
+    if not artifact:
+        raise HTTPException(status_code=404, detail="No custody record exists for this evidence yet.")
+    return _custody_response(db, investigation_id, artifact)
+
+
+def _custody_response(db: Session, investigation_id: str, artifact: EvidenceArtifact) -> EvidenceCustodyResponse:
+    events = AuditService.list_custody_events(db, investigation_id, artifact.id)
+    chain_valid, errors = AuditService.verify_chain(db, investigation_id)
+    snapshot = artifact.payload_snapshot_json.encode("utf-8")
+    integrity_valid = (
+        hashlib.sha256(snapshot).hexdigest() == artifact.sha256
+        and len(snapshot) == artifact.byte_size
+    )
+    return EvidenceCustodyResponse(
+        artifact=EvidenceArtifactResponse(
+            id=artifact.id,
+            investigation_id=artifact.investigation_id,
+            evidence_uid=artifact.evidence_uid,
+            artifact_type=artifact.artifact_type,
+            sha256=artifact.sha256,
+            byte_size=artifact.byte_size,
+            media_type=artifact.media_type,
+            acquired_at=artifact.acquired_at,
+        ),
+        events=[_audit_event_response(event) for event in events],
+        chain_valid=chain_valid,
+        chain_errors=errors,
+        integrity_valid=integrity_valid,
     )
 
 

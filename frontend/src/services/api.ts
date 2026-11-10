@@ -1,4 +1,12 @@
-import { HealthResponse, DatasetItem, DatasetPreviewData } from '../types';
+import {
+  HealthResponse,
+  DatasetItem,
+  DatasetPreviewData,
+  DomainLookupRequest,
+  DomainReputationResponse,
+  ProviderStatusResponse,
+  DomainHistoryResponse,
+} from '../types';
 
 const API_BASE = '/api/v1';
 
@@ -74,4 +82,21 @@ export const api = {
     request<{ dataset_id: string; message: string; success: boolean }>(`/datasets/${id}`, {
       method: 'DELETE',
     }),
+
+  // URL Threat Intelligence (Google Safe Browsing API v5)
+  lookupDomain: (data: DomainLookupRequest) =>
+    request<DomainReputationResponse>('/domains/lookup', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+  getDomainReputation: (domain: string) =>
+    request<DomainReputationResponse>(`/domains/${encodeURIComponent(domain)}`),
+  getDomainStatus: () =>
+    request<ProviderStatusResponse>('/domains/status'),
+  testDomainConnectivity: () =>
+    request<{ connectivity_tested: boolean; status: string; http_status?: number; message?: string }>('/domains/connectivity'),
+  getDomainHistory: (limit: number = 50) =>
+    request<DomainHistoryResponse>(`/domains/history?limit=${limit}`),
+  getInvestigationDomains: (investigationId: string) =>
+    request<DomainReputationResponse[]>(`/domains/investigation/${investigationId}`),
 };

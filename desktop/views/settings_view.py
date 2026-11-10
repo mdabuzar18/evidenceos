@@ -8,9 +8,10 @@ from typing import Tuple, Dict, Any
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QGroupBox,
     QLineEdit, QPushButton, QCheckBox, QComboBox, QMessageBox, QTextEdit,
-    QScrollArea, QFrame, QDialog, QFileDialog
+    QScrollArea, QFrame, QDialog, QFileDialog, QSizePolicy
 )
 from PySide6.QtCore import Qt
+from PySide6.QtCore import QSettings
 from PySide6.QtGui import QColor, QFont
 
 from app.core.config import settings
@@ -20,6 +21,8 @@ from app.models.entities import (
     IncidentReport, EvidenceRecord, Finding, AgentExecution
 )
 from desktop.services.platform_service import PlatformService
+from desktop.widgets.glass import GlassEvidenceCard, GlassInspectorPanel, GlassBadge
+from desktop.theme import MATERIALS
 
 
 class AdvancedAIConfigDialog(QDialog):
@@ -345,7 +348,7 @@ class SettingsView(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.last_health_check = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
-        self.last_health_status = "OPERATIONAL"
+        self.last_health_status = "NOT TESTED"
         self._init_ui()
         self.refresh_stats()
 
@@ -366,25 +369,26 @@ class SettingsView(QWidget):
         self.main_layout.setSpacing(14)
 
         # -------------------------------------------------------------
-        # 1. AI ENGINE STATUS PANEL (No prominent API form)
+        # 1. AI ENGINE STATUS PANEL (Liquid Glass Inspector)
         # -------------------------------------------------------------
-        ai_box = QGroupBox("AI Engine & Contextual Reasoning Subsystem")
+        ai_box = GlassInspectorPanel(material="regular")
+        ai_box.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
         ai_layout = QVBoxLayout(ai_box)
         ai_layout.setContentsMargins(14, 12, 14, 12)
         ai_layout.setSpacing(10)
 
+        lbl_ai_title = QLabel("AI ENGINE & CONTEXTUAL REASONING SUBSYSTEM")
+        lbl_ai_title.setObjectName("sectionEyebrow")
+        ai_layout.addWidget(lbl_ai_title)
+
         # Top row: Status pill & action buttons
         status_row = QHBoxLayout()
-        self.lbl_ai_badge = QLabel("● OPERATIONAL · DETERMINISTIC LOCAL FALLBACK")
-        self.lbl_ai_badge.setStyleSheet("""
-            font-family: monospace; font-size: 11px; font-weight: bold;
-            color: #10b981; background: #06241a; border: 1px solid #059669;
-            padding: 5px 10px; border-radius: 4px;
-        """)
+        self.lbl_ai_badge = GlassBadge("Gemini not configured", category="custody", variant="verified")
         status_row.addWidget(self.lbl_ai_badge)
         status_row.addStretch()
 
-        self.btn_test_ai = QPushButton("Test Connection")
+        self.btn_test_ai = QPushButton("Check Gemini Configuration")
+        self.btn_test_ai.setObjectName("quietAction")
         self.btn_test_ai.clicked.connect(self._on_test_ai)
         status_row.addWidget(self.btn_test_ai)
 
@@ -401,35 +405,99 @@ class SettingsView(QWidget):
         grid_ai.setVerticalSpacing(6)
 
         lbl_prov_key = QLabel("Active Provider:")
-        lbl_prov_key.setStyleSheet("color: #64748b; font-size: 10px; font-family: monospace;")
+        lbl_prov_key.setObjectName("monoMeta")
         self.lbl_active_provider = QLabel("Local Deterministic Fallback Engine (Offline Safe)")
-        self.lbl_active_provider.setStyleSheet("color: #cbd5e1; font-size: 11px; font-weight: bold; font-family: monospace;")
+        self.lbl_active_provider.setStyleSheet(f"color: {MATERIALS.text_primary}; font-size: 11px; font-weight: bold; font-family: monospace;")
         grid_ai.addWidget(lbl_prov_key, 0, 0)
         grid_ai.addWidget(self.lbl_active_provider, 1, 0)
 
         lbl_model_key = QLabel("Active Model / Logic:")
-        lbl_model_key.setStyleSheet("color: #64748b; font-size: 10px; font-family: monospace;")
+        lbl_model_key.setObjectName("monoMeta")
         self.lbl_active_model = QLabel("Heuristic Rule & SHAP Attribution Synthesizer")
-        self.lbl_active_model.setStyleSheet("color: #cbd5e1; font-size: 11px; font-weight: bold; font-family: monospace;")
+        self.lbl_active_model.setStyleSheet(f"color: {MATERIALS.text_primary}; font-size: 11px; font-weight: bold; font-family: monospace;")
         grid_ai.addWidget(lbl_model_key, 0, 1)
         grid_ai.addWidget(self.lbl_active_model, 1, 1)
 
         lbl_fall_key = QLabel("Local Deterministic Fallback:")
-        lbl_fall_key.setStyleSheet("color: #64748b; font-size: 10px; font-family: monospace;")
-        self.lbl_fallback_status = QLabel("Enabled (Automatic Offline Fallback)")
-        self.lbl_fallback_status.setStyleSheet("color: #10b981; font-size: 11px; font-weight: bold; font-family: monospace;")
+        lbl_fall_key.setObjectName("monoMeta")
+        self.lbl_fallback_status = QLabel("Available (local workflow)")
+        self.lbl_fallback_status.setStyleSheet(f"color: {MATERIALS.custody_verified}; font-size: 11px; font-weight: bold; font-family: monospace;")
         grid_ai.addWidget(lbl_fall_key, 0, 2)
         grid_ai.addWidget(self.lbl_fallback_status, 1, 2)
 
-        lbl_check_key = QLabel("Last Verified Health Check:")
-        lbl_check_key.setStyleSheet("color: #64748b; font-size: 10px; font-family: monospace;")
+        lbl_check_key = QLabel("Last Configuration Check:")
+        lbl_check_key.setObjectName("monoMeta")
         self.lbl_last_check = QLabel(self.last_health_check)
-        self.lbl_last_check.setStyleSheet("color: #22d3ee; font-size: 11px; font-family: monospace;")
+        self.lbl_last_check.setStyleSheet(f"color: {MATERIALS.accent}; font-size: 11px; font-family: monospace;")
         grid_ai.addWidget(lbl_check_key, 0, 3)
         grid_ai.addWidget(self.lbl_last_check, 1, 3)
 
         ai_layout.addLayout(grid_ai)
         self.main_layout.addWidget(ai_box)
+
+        # -------------------------------------------------------------
+        # 1B. GOOGLE SAFE BROWSING URL THREAT INTELLIGENCE PANEL
+        # -------------------------------------------------------------
+        gsb_box = GlassEvidenceCard()
+        gsb_box.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Maximum)
+        gsb_box.setObjectName("gsbBox")
+        gsb_layout = QVBoxLayout(gsb_box)
+        gsb_layout.setContentsMargins(14, 12, 14, 12)
+        gsb_layout.setSpacing(10)
+
+        lbl_gsb_title = QLabel("GOOGLE SAFE BROWSING — URL THREAT INTELLIGENCE SUBSYSTEM")
+        lbl_gsb_title.setObjectName("sectionEyebrow")
+        gsb_layout.addWidget(lbl_gsb_title)
+
+        gsb_status_row = QHBoxLayout()
+        gsb_status_row.setSpacing(10)
+
+        has_gsb_key = bool(settings.GOOGLE_SAFE_BROWSING_API_KEY and settings.GOOGLE_SAFE_BROWSING_API_KEY.strip())
+        self.lbl_gsb_badge = GlassBadge(
+            "● CONFIGURED (backend/.env)" if has_gsb_key else "○ NOT CONFIGURED",
+            category="custody",
+            variant="verified" if has_gsb_key else "unverified"
+        )
+        gsb_status_row.addWidget(self.lbl_gsb_badge)
+
+        self.lbl_gsb_conn_badge = GlassBadge("Connection: Untested", category="custody", variant="unverified")
+        gsb_status_row.addWidget(self.lbl_gsb_conn_badge)
+        gsb_status_row.addStretch()
+
+        self.btn_test_gsb = QPushButton("Test Safe Browsing API")
+        self.btn_test_gsb.setObjectName("quietAction")
+        self.btn_test_gsb.clicked.connect(self._on_test_gsb)
+        gsb_status_row.addWidget(self.btn_test_gsb)
+
+        gsb_layout.addLayout(gsb_status_row)
+
+        grid_gsb = QGridLayout()
+        grid_gsb.setHorizontalSpacing(16)
+        grid_gsb.setVerticalSpacing(6)
+
+        grid_gsb.addWidget(QLabel("Target Endpoint:"), 0, 0)
+        lbl_gsb_ep = QLabel(f"{settings.GOOGLE_SAFE_BROWSING_BASE_URL}/urls:search")
+        lbl_gsb_ep.setStyleSheet("color: #cbd5e1; font-size: 11px; font-weight: bold; font-family: monospace;")
+        grid_gsb.addWidget(lbl_gsb_ep, 1, 0)
+
+        grid_gsb.addWidget(QLabel("Backend Masked API Key:"), 0, 1)
+        from app.domains.safebrowsing import GoogleSafeBrowsingProvider
+        self.lbl_gsb_key = QLabel(GoogleSafeBrowsingProvider().get_masked_key())
+        self.lbl_gsb_key.setStyleSheet("color: #cbd5e1; font-size: 11px; font-weight: bold; font-family: monospace;")
+        grid_gsb.addWidget(self.lbl_gsb_key, 1, 1)
+
+        grid_gsb.addWidget(QLabel("Subsystem Separation:"), 0, 2)
+        lbl_gsb_sep = QLabel("URL Threat Intelligence (Isolated from Gemini AI)")
+        lbl_gsb_sep.setStyleSheet("color: #38bdf8; font-size: 11px; font-family: monospace;")
+        grid_gsb.addWidget(lbl_gsb_sep, 1, 2)
+
+        for col in range(3):
+            w = grid_gsb.itemAtPosition(0, col).widget()
+            if w:
+                w.setStyleSheet("color: #64748b; font-size: 10px; font-family: monospace;")
+
+        gsb_layout.addLayout(grid_gsb)
+        self.main_layout.addWidget(gsb_box)
 
         # -------------------------------------------------------------
         # 2. DIAGNOSTICS ACTION STRIP
@@ -453,6 +521,19 @@ class SettingsView(QWidget):
         action_strip.addWidget(btn_refresh)
 
         self.main_layout.addLayout(action_strip)
+
+        self.btn_toggle_diagnostics = QPushButton("＋  Advanced Diagnostics")
+        self.btn_toggle_diagnostics.setCheckable(True)
+        self.btn_toggle_diagnostics.toggled.connect(self._toggle_advanced_diagnostics)
+        self.main_layout.removeItem(action_strip)
+        self.advanced_diagnostics = QWidget()
+        self.advanced_diagnostics_layout = QVBoxLayout(self.advanced_diagnostics)
+        self.advanced_diagnostics_layout.setContentsMargins(0, 0, 0, 0)
+        self.advanced_diagnostics_layout.setSpacing(12)
+        self.advanced_diagnostics_layout.addLayout(action_strip)
+        self.advanced_diagnostics.setVisible(False)
+        self.main_layout.addWidget(self.btn_toggle_diagnostics)
+        self.main_layout.addWidget(self.advanced_diagnostics)
 
         # -------------------------------------------------------------
         # 3. SEVEN ORGANIZED STATUS CARDS
@@ -490,7 +571,13 @@ class SettingsView(QWidget):
 
         cards_grid.setColumnStretch(0, 1)
         cards_grid.setColumnStretch(1, 1)
-        self.main_layout.addLayout(cards_grid)
+        self.advanced_diagnostics_layout.addLayout(cards_grid)
+        self.chk_reduced_motion = QCheckBox("Reduce interface motion (disable animated navigation and hover transitions)")
+        self.chk_reduced_motion.setChecked(QSettings("EVIDENCEOS", "EVIDENCEOS Forensics").value("accessibility/reduced_motion", False, type=bool))
+        self.chk_reduced_motion.setAccessibleName("Reduce interface motion")
+        self.chk_reduced_motion.setToolTip("Use static navigation and interaction feedback for motion sensitivity or preference.")
+        self.main_layout.addWidget(self.chk_reduced_motion)
+        self.main_layout.addStretch(1)
 
         scroll.setWidget(container)
         outer_layout.addWidget(scroll)
@@ -499,8 +586,8 @@ class SettingsView(QWidget):
         box = QGroupBox(title)
         box.setStyleSheet(f"""
             QGroupBox {{
-                background-color: #090e1a;
-                border: 1px solid #1e293b;
+                background-color: {MATERIALS.subsurface};
+                border: 1px solid {MATERIALS.edge};
                 border-top: 2px solid {accent_color};
                 border-radius: 6px;
                 margin-top: 6px;
@@ -508,7 +595,7 @@ class SettingsView(QWidget):
                 font-family: monospace;
                 font-size: 10px;
                 font-weight: bold;
-                color: #f8fafc;
+                color: {MATERIALS.text_primary};
             }}
             QGroupBox::title {{
                 subcontrol-origin: margin;
@@ -529,6 +616,12 @@ class SettingsView(QWidget):
         box.content_layout = c_layout
         layout.addWidget(container)
         return box
+
+    def _toggle_advanced_diagnostics(self, expanded: bool):
+        self.advanced_diagnostics.setVisible(expanded)
+        self.btn_toggle_diagnostics.setText(
+            "－  Advanced Diagnostics" if expanded else "＋  Advanced Diagnostics"
+        )
 
     def _set_card_rows(self, card: QGroupBox, rows: list[Tuple[str, str, str]]):
         """
@@ -576,17 +669,13 @@ class SettingsView(QWidget):
         self.last_health_check = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
 
         if not has_key:
-            self.last_health_status = "OPERATIONAL (LOCAL FALLBACK)"
-            self.lbl_last_check.setText(f"{self.last_health_check} (Verified)")
+            self.last_health_status = "GEMINI NOT CONFIGURED"
+            self.lbl_last_check.setText(f"{self.last_health_check} · no network check")
             QMessageBox.information(
                 self,
                 "AI Engine Health Status",
-                "● Local Deterministic Fallback Engine is OPERATIONAL.\n\n"
-                "• All 7 investigation agents execute offline safely.\n"
-                "• Detection uses local Scikit-Learn models.\n"
-                "• Explanation uses local SHAP TreeExplainer & LinearExplainer.\n"
-                "• Claim verification strictly validates SQLite cryptographic digests.\n"
-                "• Zero cloud dependencies or external credentials required."
+                "Gemini is not configured. The desktop investigation currently uses a local deterministic workflow.\n\n"
+                "This check did not contact an external provider."
             )
         else:
             # Test Gemini API key validation
@@ -594,19 +683,19 @@ class SettingsView(QWidget):
                 from google import genai
                 # Basic authentication client initialization check
                 client = genai.Client(api_key=settings.GEMINI_API_KEY.strip())
-                self.last_health_status = "OPERATIONAL (GEMINI CLOUD)"
-                self.lbl_last_check.setText(f"{self.last_health_check} (Authenticated)")
+                self.last_health_status = "CLIENT INITIALIZED; CONNECTIVITY UNVERIFIED"
+                self.lbl_last_check.setText(f"{self.last_health_check} · client initialized only")
                 QMessageBox.information(
                     self,
                     "AI Engine Health Status",
-                    f"● Google Gemini Cloud AI is OPERATIONAL.\n\n"
-                    f"• Authenticated with Google AI Studio.\n"
+                    f"Gemini configuration is present and the client initialized. Connectivity was not verified.\n\n"
                     f"• Configured Model: {settings.GEMINI_MODEL}\n"
-                    f"• Fallback Engine: {'Enabled (Offline Protection)' if settings.USE_LOCAL_FALLBACK else 'Disabled'}"
+                    f"• Investigation workflow usage: none in this phase.\n"
+                    f"• Fallback setting: {'Enabled' if settings.USE_LOCAL_FALLBACK else 'Disabled'}"
                 )
             except Exception as e:
-                self.last_health_status = "DEGRADED (FALLBACK ACTIVE)"
-                self.lbl_last_check.setText(f"{self.last_health_check} (Fallback Active)")
+                self.last_health_status = "CLIENT INITIALIZATION FAILED; CONNECTIVITY UNVERIFIED"
+                self.lbl_last_check.setText(f"{self.last_health_check} · initialization failed")
                 QMessageBox.warning(
                     self,
                     "AI Provider Notice",
@@ -620,29 +709,56 @@ class SettingsView(QWidget):
     def _update_ai_panel_ui(self):
         has_key = bool(settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip())
         if has_key:
-            self.lbl_ai_badge.setText("● OPERATIONAL · GOOGLE GEMINI CLOUD")
-            self.lbl_ai_badge.setStyleSheet("""
-                font-family: monospace; font-size: 11px; font-weight: bold;
-                color: #22d3ee; background: #081a2e; border: 1px solid #0284c7;
-                padding: 5px 10px; border-radius: 4px;
-            """)
-            self.lbl_active_provider.setText("Google Gemini Cloud AI")
+            self.lbl_ai_badge.set_badge("Gemini configured · status recorded per run", category="ai", variant="ai")
+            self.lbl_active_provider.setText("Gemini question refinement · deterministic fallback")
             self.lbl_active_model.setText(settings.GEMINI_MODEL or "gemini-2.5-flash")
         else:
-            self.lbl_ai_badge.setText("● OPERATIONAL · DETERMINISTIC LOCAL FALLBACK")
-            self.lbl_ai_badge.setStyleSheet("""
-                font-family: monospace; font-size: 11px; font-weight: bold;
-                color: #10b981; background: #06241a; border: 1px solid #059669;
-                padding: 5px 10px; border-radius: 4px;
-            """)
-            self.lbl_active_provider.setText("Local Deterministic Fallback Engine (Offline Safe)")
-            self.lbl_active_model.setText("Heuristic Rule & SHAP Attribution Synthesizer")
+            self.lbl_ai_badge.set_badge("Gemini not configured", category="custody", variant="verified")
+            self.lbl_active_provider.setText("Local deterministic investigation workflow")
+            self.lbl_active_model.setText("No generative model is invoked by investigation")
+
+    def _on_test_gsb(self):
+        from app.domains.safebrowsing import GoogleSafeBrowsingProvider
+        provider = GoogleSafeBrowsingProvider()
+        if not provider.api_key or not provider.api_key.strip():
+            self.lbl_gsb_badge.set_badge("○ NOT CONFIGURED", category="custody", variant="unverified")
+            self.lbl_gsb_conn_badge.set_badge("Connection: Not Configured", category="severity", variant="medium")
+            QMessageBox.information(
+                self,
+                "Google Safe Browsing Status",
+                "● Google Safe Browsing is NOT CONFIGURED.\n\n"
+                "To enable live URL threat checks, add your API key to backend/.env:\n"
+                "GOOGLE_SAFE_BROWSING_API_KEY=\"AIza...\""
+            )
+            return
+
+        try:
+            res = provider.check_url("https://example.com/")
+            self.lbl_gsb_badge.set_badge("● CONFIGURED (backend/.env)", category="custody", variant="verified")
+            self.lbl_gsb_conn_badge.set_badge("Connection: Successful", category="custody", variant="verified")
+            QMessageBox.information(
+                self,
+                "Google Safe Browsing Connection Successful",
+                f"● Google Safe Browsing API v5 is OPERATIONAL.\n\n"
+                f"• Endpoint: {provider.base_url}/urls:search\n"
+                f"• Masked Key: {provider.get_masked_key()}\n"
+                f"• Benign URL Check: {'Safe (No Threats)' if res.get('is_safe') else 'Threat Match'}\n"
+                f"• Cache Duration: {res.get('cache_duration', '300s')}"
+            )
+        except Exception as e:
+            self.lbl_gsb_conn_badge.set_badge("Connection: Failed", category="severity", variant="critical")
+            QMessageBox.warning(
+                self,
+                "Google Safe Browsing Connection Notice",
+                f"Connection attempt to Google Safe Browsing API v5 failed:\n\n{str(e)}\n\n"
+                "Note: If using a newly created key, ensure the Safe Browsing API is enabled in your Google Cloud Console project."
+            )
 
         if settings.USE_LOCAL_FALLBACK:
-            self.lbl_fallback_status.setText("Enabled (Automatic Offline Fallback)")
+            self.lbl_fallback_status.setText("Available (local workflow)")
             self.lbl_fallback_status.setStyleSheet("color: #10b981; font-size: 11px; font-weight: bold; font-family: monospace;")
         else:
-            self.lbl_fallback_status.setText("Disabled (Cloud Exclusivity)")
+            self.lbl_fallback_status.setText("Unavailable by configuration")
             self.lbl_fallback_status.setStyleSheet("color: #f59e0b; font-size: 11px; font-weight: bold; font-family: monospace;")
 
     def refresh_stats(self):
@@ -668,9 +784,7 @@ class SettingsView(QWidget):
         import reportlab
 
         # Cross-platform runtime and database diagnostics
-        sys_info = PlatformService.get_system_info()
-        db_size_str = PlatformService.get_file_size_formatted(settings.DATABASE_URL)
-        db_path_resolved = str(PlatformService.resolve_path(settings.DATABASE_URL))
+        sys_info = PlatformService.get_system_info(settings.DATABASE_URL)
 
         # Evidence validation rate
         ev_rate_str = f"{(ev_hashed / ev_count * 100):.1f}%" if ev_count > 0 else "100.0%"
@@ -680,17 +794,20 @@ class SettingsView(QWidget):
         self._set_card_rows(self.card_runtime, [
             ("Operating System:", sys_info["os_display"], "#22d3ee"),
             ("Processor Architecture:", sys_info["architecture"], "#cbd5e1"),
+            ("CPU Hardware:", sys_info["cpu_info"], "#cbd5e1"),
             ("Python Runtime:", sys_info["python_version"], "#cbd5e1"),
             ("Desktop GUI Engine:", sys_info["gui_framework"], "#cbd5e1"),
+            ("Runtime Status:", sys_info["runtime_status"], "#10b981"),
             ("Process Lifecycle:", sys_info["process_status"], "#10b981"),
         ])
 
         # Populate Card 2: Database (Cross-platform path resolution)
         self._set_card_rows(self.card_db, [
-            ("Target Database:", f"{db_path_resolved} (SQLite)", "#cbd5e1"),
+            ("Database Engine:", sys_info["database_engine"], "#22d3ee"),
+            ("Active Database Path:", sys_info["database_path_sanitized"], "#cbd5e1"),
             ("Connection State:", "● Connected (ACID Read-Write)", "#10b981"),
             ("Forensic Entity Tables:", "10 Registered Tables", "#cbd5e1"),
-            ("Physical Store Size:", db_size_str, "#22d3ee"),
+            ("Physical Store Size:", sys_info["database_size_formatted"], "#22d3ee"),
         ])
 
         # Populate Card 3: Datasets
@@ -713,16 +830,16 @@ class SettingsView(QWidget):
         self._set_card_rows(self.card_evidence, [
             ("Custody Telemetry Records:", f"{ev_count} Registered Records", "#22d3ee"),
             ("Cryptographic Standard:", "SHA-256 Content Digest", "#cbd5e1"),
-            ("Integrity Verification Rate:", f"{ev_rate_str} Hash Verified", "#10b981"),
-            ("Vault Tamper Defense:", "● Immutable Telemetry Grounding", "#10b981"),
+            ("Records with SHA-256:", f"{ev_hashed} of {ev_count}", "#cbd5e1"),
+            ("Custody model:", "Local records; not append-only", "#c88a61"),
         ])
 
         # Populate Card 6: Investigation Engine
         self._set_card_rows(self.card_agents, [
             ("Investigation Cases:", f"{inv_count} Active Forensic Cases", "#22d3ee"),
             ("Ground-Truth Verified:", f"{inv_verified} Cases Verified", "#10b981"),
-            ("Agent Pipeline Topology:", "7 Synchronized Forensic Agents", "#cbd5e1"),
-            ("Verification Policy:", "● Cryptographic Ground-Truth Enforced", "#10b981"),
+            ("Current desktop workflow:", "Legacy deterministic stages", "#cbd5e1"),
+            ("Human review:", "Recorded separately from findings", "#cbd5e1"),
         ])
 
         # Populate Card 7: Report Generation
@@ -730,7 +847,7 @@ class SettingsView(QWidget):
             ("Synthesized Dossiers:", f"{rep_count} Generated Reports", "#22d3ee"),
             ("Supported Export Formats:", f"PDF (ReportLab v{reportlab.__version__}) & JSON", "#cbd5e1"),
             ("Dossier Output Store:", "artifacts/reports/", "#cbd5e1"),
-            ("Audit Compliance:", "● Signed & Audit-Ready", "#10b981"),
+            ("Audit status:", "Unsigned local PDF and JSON", "#cbd5e1"),
         ])
 
         # Cache complete telemetry dictionary for export
@@ -745,10 +862,16 @@ class SettingsView(QWidget):
                 "distribution": sys_info["distribution"],
                 "kernel_version": sys_info["kernel_version"],
                 "architecture": sys_info["architecture"],
+                "cpu_info": sys_info["cpu_info"],
                 "is_apple_silicon": sys_info["is_apple_silicon"],
                 "hostname": sys_info["hostname"],
                 "python": sys_info["python_version"],
+                "pyside6_version": sys_info["pyside6_version"],
+                "qt_version": sys_info["qt_version"],
                 "pid": sys_info["pid"],
+                "runtime_status": sys_info["runtime_status"],
+                "database_engine": sys_info["database_engine"],
+                "database_path_sanitized": sys_info["database_path_sanitized"],
             },
             "platform": sys_info,
             "subsystems": {
@@ -766,9 +889,10 @@ class SettingsView(QWidget):
                 "api_key_configured": bool(settings.GEMINI_API_KEY.strip())
             },
             "database": {
-                "engine": "SQLite",
-                "path": db_path_resolved,
-                "file_size": db_size_str,
+                "engine": sys_info["database_engine"],
+                "path": sys_info["database_path_resolved"],
+                "path_sanitized": sys_info["database_path_sanitized"],
+                "file_size": sys_info["database_size_formatted"],
                 "tables_count": 10,
                 "entities": {
                     "datasets": ds_count,

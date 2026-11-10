@@ -6,6 +6,7 @@ class WorkerSignals(QObject):
     progress = Signal(str, int)  # message, percentage
     finished = Signal(object)    # result object
     error = Signal(str)         # error message string
+    execution_event = Signal(object)
 
 
 class AsyncWorker(QRunnable):

@@ -42,26 +42,60 @@ See [`docs/RESEARCH_ALIGNMENT.md`](file:///Users/abuzar/Downloads/Multi%20Agent%
 
 ---
 
-## 9-View Native Desktop Workbench
+## 10-View Native Desktop Workbench
 
-The PySide6 desktop interface provides a 9-view workflow designed for forensic analysts:
+The PySide6 desktop interface provides a 10-view workflow designed for forensic analysts:
 
 1. **Security Overview**: Metric cards, active alerts table, and real-time canvas network topology.
 2. **Dataset Manager**: Ingestion of CSV telemetry, schema validation, preview statistics, and class imbalance metrics.
 3. **Model Training**: Leak-free Random Forest and Logistic Regression training with held-out validation and artifact versioning.
-4. **Evaluation Studio**:
+4. **Investigation Studio**:
+   - Event summary header clearly distinguishing model predictions from ground truth labels and observed domain telemetry.
+   - Contextual Questions table and Evidence Ledger with read-only payload viewer and cryptographic digest verification.
+   - Competing Hypotheses table with colored status indicators (`SUPPORTED`, `REFUTED`, `UNRESOLVED`).
+   - Multi-agent progress trace and human sign-off actions (*Confirm Incident*, *False Positive*, *Unresolved*).
+5. **Evidence Explorer**: Searchable, filterable cryptographic evidence ledger with raw payload inspection.
+6. **Explainability & SHAP**: Global feature importances, local per-event SHAP waterfall/bar charts, and feature contribution tables.
+7. **Research Evaluation**:
    - *Detection Evaluation*: Accuracy, precision, recall, F1, ROC-AUC, confusion matrix, and class distribution on held-out test splits.
    - *Controlled Ablations*: Automated 6-variant ablation benchmarking measuring question count, evidence items, hypothesis states, review score, and runtime.
    - *Expert Rubric Sign-Off*: 1–5 rating scales (Completeness, Grounding, Coherence, Actionability) and formal investigator approval.
-5. **Investigation Studio**:
-   - Event summary header clearly distinguishing model predictions from ground truth labels.
-   - Contextual Questions table and Evidence Ledger with read-only payload viewer.
-   - Competing Hypotheses table with colored status indicators (`SUPPORTED`, `REFUTED`, `UNRESOLVED`).
-   - Multi-agent progress trace and human sign-off actions (*Confirm Incident*, *False Positive*, *Unresolved*).
-6. **Evidence Explorer**: Searchable, filterable cryptographic evidence ledger with raw payload inspection.
-7. **Explainability**: Global feature importances, local per-event SHAP waterfall/bar charts, and feature contribution tables.
-8. **Incident Reports**: Formal PDF dossier generation (ReportLab) and structured JSON incident package exports.
-9. **Settings & Diagnostics**: Cross-platform runtime environment detection (OS name, version, architecture, Python, Qt) and AI engine status with local deterministic fallback.
+8. **URL Threat Intelligence (Google Safe Browsing API v5)**:
+   - Standalone URL threat investigation and incident case correlation.
+   - Official Google Safe Browsing v5 client lookup endpoint (`GET /v5/urls:search`).
+   - Categorized threat intelligence states (`KNOWN_THREAT`, `NO_MATCH_FOUND`, `UNKNOWN`, `PROVIDER_UNAVAILABLE`, `API_KEY_NOT_CONFIGURED`).
+   - Threat category identification (e.g., `MALWARE`, `SOCIAL_ENGINEERING`, `UNWANTED_SOFTWARE`) and matched URLs.
+   - Persistent SQLite lookup history stamped with canonical SHA-256 integrity digests.
+9. **Incident Reports**: Formal PDF dossier generation (ReportLab) and structured JSON incident package exports with external threat intelligence sections.
+10. **Settings & Diagnostics**: Cross-platform runtime environment detection (OS name, version, architecture, Python, Qt), AI engine status with local deterministic fallback, and Google Safe Browsing API status and connectivity validation.
+
+---
+
+## URL Threat Intelligence Module (Google Safe Browsing API v5)
+
+EVIDENCEOS incorporates a production-grade external threat intelligence engine using the official [Google Safe Browsing API v5](https://developers.google.com/safe-browsing/reference/rest/v5/urls/search).
+
+### Core Forensic Capabilities & Protocols
+- **Two Distinct Investigation Workflows**:
+  - *Workflow A (Standalone & Manual Investigation)*: Analyst inputs a suspicious URL or hostname. The system queries Google Safe Browsing API v5, classifies the target into documented result states (`KNOWN_THREAT`, `NO_MATCH_FOUND`, `UNKNOWN`, etc.), displays threat categories, and links the dossier to active cases. Quick-test buttons load official Google Safe Browsing test URLs for malware, phishing, and unwanted software.
+  - *Workflow B (Automated Telemetry Enrichment)*: During multi-agent investigation runs, the telemetry inspector evaluates actual network indicators (`Domain`, `Hostname`, `DNS Query`, `SNI`, `URL`, `Host`). If observed, external threat intelligence is automatically queried and registered into the evidence ledger.
+- **Forensic Integrity & Boundary Principle**:
+  - Raw IP addresses are **never** auto-converted to synthetic domains.
+  - If no domain or URL is observed in telemetry, the system explicitly reports:
+    `"Domain reputation unavailable: no observable domain information was present in the event telemetry."`
+  - A threat match alone does not confirm an intrusion into the local network, and an absence of a threat match does **not** prove a site is completely safe (mandatory forensic disclaimer stamped on all records).
+- **Official Google Safe Browsing API v5 Architecture**:
+  - Queries `GET https://safebrowsing.googleapis.com/v5/urls:search?urls={url}&key={api_key}`.
+  - Response parsing maps `threats` array to `KNOWN_THREAT` (with threat categories and matched URLs) or `NO_MATCH_FOUND`.
+  - Credentials remain strictly isolated on the backend and are never sent to frontends or printed in system logs.
+  - Full support for rate-limiting (HTTP 429), authentication/policy errors (HTTP 401/403), request timeouts, and offline cache retrieval.
+- **Environment Configuration**:
+  ```bash
+  GOOGLE_SAFE_BROWSING_API_KEY="your-api-key-here"
+  GOOGLE_SAFE_BROWSING_BASE_URL="https://safebrowsing.googleapis.com/v5"
+  GOOGLE_SAFE_BROWSING_TIMEOUT_SEC=10.0
+  ```
+  *(When unconfigured, the application runs seamlessly in offline cache-only mode without errors or fabricated statuses).*
 
 ---
 
@@ -113,12 +147,44 @@ done
 ```
 
 Individual test suites:
+- `backend/tests/test_deep_audit_improvements.py`: Hypothesis evaluation edge cases, empirical indicators, authorization policies, canonical hashing, tampering detection, semantic planning, criteria-based review.
 - `backend/tests/test_event_centric_workflow.py`: 10 agents, bounded iteration, hypothesis triad, citation review.
 - `backend/tests/test_evaluation_service.py`: Leak-free ML evaluation, 6-variant controlled ablations, rubric recording.
 - `backend/tests/test_investigation_workflow_regression.py`: Idempotent investigations, alert integrity, evidence chaining.
 - `backend/tests/test_desktop_gui.py`: PySide6 9-view navigation, model training view, and investigation studio.
 - `backend/tests/test_platform_detection.py`: Cross-platform OS, architecture, and runtime detection.
 - `backend/tests/test_datasets.py`: Ingestion, schema validation, and dataset uniqueness.
+
+---
+
+## MCA Final-Year Project Demonstration Guide
+
+For evaluators and academic review panels, EVIDENCEOS can be demonstrated via the following workflow:
+
+1. **Step 1 — Ingestion & Telemetry Audit (Dataset Manager)**:
+   - Launch the desktop workbench and view imported benchmark datasets (e.g. CICIDS2017 / UNSW-NB15).
+   - Observe real class distributions, feature schemas, and chunked CSV validation statistics.
+2. **Step 2 — Model Training & Evaluation (Model Training View)**:
+   - Train a Random Forest or Logistic Regression model with leak-free 80/20 held-out test splits.
+   - Inspect accuracy, macro-F1, confusion matrices, and ROC-AUC metrics.
+3. **Step 3 — Multi-Agent Event-Centric Investigation (Investigation Studio)**:
+   - Select an alert (e.g. DDoS volumetric surge or reconnaissance sweep).
+   - Click **Run 7-Agent Event-Centric Workflow**:
+     - *Agent 1* uncovers missing informational gaps.
+     - *Agent 3* establishes the 3-hypothesis triad ($H_{\text{malicious}}$, $H_{\text{benign}}$, $H_{\text{config}}$).
+     - *Agent 4* semantically maps hypotheses to targeted evidence sources.
+     - *Agents 5 & 6* query empirical telemetry and prototype topology/authorization stores.
+     - *Agent 7* evaluates hypotheses against empirical criteria (absence of evidence evaluates to `UNRESOLVED`).
+     - *Agent 8* bounds the refinement loop to a maximum of 2 rounds.
+     - *Agent 9 & 10* synthesize the dossier and audit citations with criteria-based 1–5 rubric scoring.
+   - Complete the human-in-the-loop governance sign-off by clicking **✓ Confirm Incident** or **✗ False Positive**.
+4. **Step 4 — Explainability & Forensic Proof (Explainability & Explorer Views)**:
+   - Inspect SHAP feature attribution bar charts to understand detector sensitivity.
+   - Inspect the cryptographic evidence ledger with canonical SHA-256 integrity digests.
+5. **Step 5 — Controlled Ablation Benchmarking (Evaluation Studio)**:
+   - Run the automated 6-variant ablation benchmark across identical alert samples to demonstrate the empirical contribution of each agentic module.
+6. **Step 6 — Formal Incident Dossier Export (Incident Reports View)**:
+   - Export an audit-ready, tamper-evident PDF dossier generated via ReportLab or structured JSON incident package.
 
 ---
 

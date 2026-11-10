@@ -144,7 +144,7 @@ class EvaluationView(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(10)
 
-        info_box = QGroupBox("Controlled Ablation Protocol")
+        info_box = QGroupBox("Controlled Ablation Protocol & Historical Run Archive")
         i_layout = QVBoxLayout(info_box)
         lbl_info = QLabel(
             "Controlled comparison evaluating the contribution of each architectural component across identical event samples.\n"
@@ -152,6 +152,21 @@ class EvaluationView(QWidget):
         )
         lbl_info.setStyleSheet("color: #94a3b8; font-size: 11px;")
         i_layout.addWidget(lbl_info)
+
+        # Run history row
+        r_hist = QHBoxLayout()
+        r_hist.addWidget(QLabel("Experiment Run:"))
+        self.combo_ablation_runs = QComboBox()
+        self.combo_ablation_runs.setMinimumWidth(280)
+        self.combo_ablation_runs.currentIndexChanged.connect(self._on_ablation_run_selected)
+        r_hist.addWidget(self.combo_ablation_runs)
+        r_hist.addStretch(1)
+        i_layout.addLayout(r_hist)
+
+        self.lbl_ablation_meta = QLabel("No experiment selected.")
+        self.lbl_ablation_meta.setStyleSheet("font-family: monospace; font-size: 10px; color: #38bdf8;")
+        i_layout.addWidget(self.lbl_ablation_meta)
+
         layout.addWidget(info_box)
 
         self.table_ablations = QTableWidget()
@@ -162,7 +177,15 @@ class EvaluationView(QWidget):
         ])
         self.table_ablations.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table_ablations.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.table_ablations.setAlternatingRowColors(True)
         layout.addWidget(self.table_ablations, stretch=1)
+
+        self.lbl_ablation_empty = QLabel(
+            "No ablation experiments have been recorded. Click 'Run Controlled Ablations' above to execute and persist controlled comparisons across identical alerts."
+        )
+        self.lbl_ablation_empty.setAlignment(Qt.AlignCenter)
+        self.lbl_ablation_empty.setStyleSheet("font-family: monospace; font-size: 11px; color: #64748b; padding: 20px;")
+        layout.addWidget(self.lbl_ablation_empty)
 
         return widget
 
@@ -172,7 +195,7 @@ class EvaluationView(QWidget):
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(10)
 
-        form_box = QGroupBox("Human Expert Rubric (1 to 5 Ratings)")
+        form_box = QGroupBox("Human Expert Rubric (1 to 5 Ratings) · Mandatory Analyst Sign-Off")
         f_layout = QVBoxLayout(form_box)
 
         # Select Investigation
@@ -184,25 +207,28 @@ class EvaluationView(QWidget):
         row0.addStretch(1)
         f_layout.addLayout(row0)
 
-        # Rubric Spinboxes
+        # Rubric Spinboxes (Default to 0 = Unrated so human analysts must deliberately rate)
         scores_row = QHBoxLayout()
 
         scores_row.addWidget(QLabel("1. Attack-Type ID (1-5):"))
         self.spin_attack = QSpinBox()
-        self.spin_attack.setRange(1, 5)
-        self.spin_attack.setValue(4)
+        self.spin_attack.setRange(0, 5)
+        self.spin_attack.setValue(0)
+        self.spin_attack.setSpecialValueText("Unrated")
         scores_row.addWidget(self.spin_attack)
 
         scores_row.addWidget(QLabel("2. Entity ID (1-5):"))
         self.spin_entity = QSpinBox()
-        self.spin_entity.setRange(1, 5)
-        self.spin_entity.setValue(4)
+        self.spin_entity.setRange(0, 5)
+        self.spin_entity.setValue(0)
+        self.spin_entity.setSpecialValueText("Unrated")
         scores_row.addWidget(self.spin_entity)
 
         scores_row.addWidget(QLabel("3. Completeness (1-5):"))
         self.spin_comp = QSpinBox()
-        self.spin_comp.setRange(1, 5)
-        self.spin_comp.setValue(4)
+        self.spin_comp.setRange(0, 5)
+        self.spin_comp.setValue(0)
+        self.spin_comp.setSpecialValueText("Unrated")
         scores_row.addWidget(self.spin_comp)
 
         scores_row.addStretch(1)
@@ -237,7 +263,7 @@ class EvaluationView(QWidget):
         layout.addWidget(form_box)
 
         # Stored Reviews Table
-        rev_box = QGroupBox("Historical Expert Review Ledger")
+        rev_box = QGroupBox("Historical Expert Review Ledger (Human Decisions Only)")
         r_layout = QVBoxLayout(rev_box)
         self.table_reviews = QTableWidget()
         self.table_reviews.setColumnCount(6)
@@ -245,6 +271,7 @@ class EvaluationView(QWidget):
             "Case ID", "Reviewer", "Attack ID", "Entity ID", "Complete", "Verdict"
         ])
         self.table_reviews.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table_reviews.setAlternatingRowColors(True)
         r_layout.addWidget(self.table_reviews)
         layout.addWidget(rev_box, stretch=1)
 
@@ -252,8 +279,68 @@ class EvaluationView(QWidget):
 
     def refresh_all(self):
         self._refresh_detection()
+        self._refresh_ablations()
         self._refresh_investigation_dropdown()
         self._refresh_reviews_table()
+
+    def _refresh_ablations(self):
+        runs = EvaluationService.get_persisted_ablation_experiments()
+        self._cached_ablation_runs = runs
+        self.combo_ablation_runs.blockSignals(True)
+        self.combo_ablation_runs.clear()
+        for r in runs:
+            ts = r.get("timestamp", "")[:19].replace("T", " ")
+            self.combo_ablation_runs.addItem(
+                f"{r.get('id', 'RUN')} · {ts} ({r.get('sample_size', 0)} samples · {r.get('dataset_name', '')[:25]})",
+                r.get("id")
+            )
+        self.combo_ablation_runs.blockSignals(False)
+
+        if runs:
+            self.table_ablations.setVisible(True)
+            self.lbl_ablation_empty.setVisible(False)
+            self._render_ablation_run(runs[0])
+        else:
+            self.table_ablations.setRowCount(0)
+            self.table_ablations.setVisible(False)
+            self.lbl_ablation_empty.setVisible(True)
+            self.lbl_ablation_meta.setText("No experiment runs available. Execute ablations to generate metrics.")
+
+    def _on_ablation_run_selected(self, idx: int):
+        if idx < 0 or not getattr(self, "_cached_ablation_runs", None):
+            return
+        run_id = self.combo_ablation_runs.currentData()
+        target = next((r for r in self._cached_ablation_runs if r.get("id") == run_id), None)
+        if target:
+            self._render_ablation_run(target)
+
+    def _render_ablation_run(self, run_dict: dict):
+        results = run_dict.get("results", [])
+        self.table_ablations.setRowCount(0)
+        for i, r in enumerate(results):
+            self.table_ablations.insertRow(i)
+            self.table_ablations.setItem(i, 0, QTableWidgetItem(r["variant"]))
+            self.table_ablations.setItem(i, 1, QTableWidgetItem(str(r["sample_count"])))
+            self.table_ablations.setItem(i, 2, QTableWidgetItem(str(r["mean_latency_ms"])))
+            self.table_ablations.setItem(i, 3, QTableWidgetItem(f"{r['mean_evidence_count']} items"))
+
+            res_item = QTableWidgetItem(f"{r['resolution_rate_pct']}%")
+            if r["resolution_rate_pct"] >= 60:
+                res_item.setForeground(QColor("#10b981"))
+            else:
+                res_item.setForeground(QColor("#f59e0b"))
+            self.table_ablations.setItem(i, 4, res_item)
+
+            self.table_ablations.setItem(i, 5, QTableWidgetItem(str(r["supported_count"])))
+            self.table_ablations.setItem(i, 6, QTableWidgetItem(str(r["unresolved_count"])))
+
+        sha_txt = f" | SHA-256: {run_dict.get('dataset_sha256')[:12]}..." if run_dict.get('dataset_sha256') else ""
+        self.lbl_ablation_meta.setText(
+            f"Dataset: {run_dict.get('dataset_name', 'CICIDS2017')}{sha_txt}  |  "
+            f"Model: {run_dict.get('model_name', 'Random Forest')}  |  "
+            f"Seed: {run_dict.get('random_seed', 42)}  |  "
+            f"Duration: {run_dict.get('duration_ms', 0)} ms total"
+        )
 
     def _refresh_detection(self):
         rep = EvaluationService.get_detection_evaluation_report()
@@ -270,15 +357,22 @@ class EvaluationView(QWidget):
 
         # Warnings
         warns = rep.get("warnings", [])
+        if rep.get("is_synthetic", False):
+            self.lbl_warnings.setStyleSheet("font-size: 11px; color: #f59e0b; background: #1c1404; padding: 6px 10px; border: 1px solid #78350f; border-radius: 4px;")
+        elif rep.get("dataset_type") == "cicids2017":
+            self.lbl_warnings.setStyleSheet("font-size: 11px; color: #10b981; background: #061c14; padding: 6px 10px; border: 1px solid #047857; border-radius: 4px;")
+
         if warns:
             self.lbl_warnings.setText("⚠ " + " | ".join(warns))
             self.lbl_warnings.show()
         else:
             self.lbl_warnings.setText("✓ Dataset meets standard distribution benchmarks.")
 
+        sha = rep.get("sha256_hash")
+        sha_str = f"  |  SHA-256: {sha[:12]}..." if sha else ""
         meta_txt = (
             f"Model: {rep['model_name']} ({rep['algorithm']})  |  "
-            f"Dataset: {rep['dataset_name']} ({rep['dataset_size']} rows)  |  "
+            f"Dataset: {rep['dataset_name']} ({rep['dataset_size']} rows){sha_str}  |  "
             f"Split: {rep['train_test_split']}  |  Seed: {rep['random_seed']}  |  "
             f"Target: {rep['target_label']}"
         )
@@ -300,29 +394,12 @@ class EvaluationView(QWidget):
 
     def _on_run_ablations(self):
         results = EvaluationService.run_controlled_ablation_experiments(sample_size=3)
-        self.table_ablations.setRowCount(0)
-        for i, r in enumerate(results):
-            self.table_ablations.insertRow(i)
-            self.table_ablations.setItem(i, 0, QTableWidgetItem(r["variant"]))
-            self.table_ablations.setItem(i, 1, QTableWidgetItem(str(r["sample_count"])))
-            self.table_ablations.setItem(i, 2, QTableWidgetItem(str(r["mean_latency_ms"])))
-            self.table_ablations.setItem(i, 3, QTableWidgetItem(f"{r['mean_evidence_count']} items"))
-            
-            # Highlight resolution rate
-            res_item = QTableWidgetItem(f"{r['resolution_rate_pct']}%")
-            if r["resolution_rate_pct"] >= 60:
-                res_item.setForeground(QColor("#10b981"))
-            else:
-                res_item.setForeground(QColor("#f59e0b"))
-            self.table_ablations.setItem(i, 4, res_item)
-
-            self.table_ablations.setItem(i, 5, QTableWidgetItem(str(r["supported_count"])))
-            self.table_ablations.setItem(i, 6, QTableWidgetItem(str(r["unresolved_count"])))
+        self._refresh_ablations()
 
         QMessageBox.information(
             self,
-            "Ablation Experiments Completed",
-            f"Successfully executed {len(results)} controlled architectural variants across identical alerts."
+            "Ablation Experiments Completed & Persisted",
+            f"Successfully executed and persisted {len(results)} controlled architectural variants across identical alerts."
         )
 
     def _refresh_investigation_dropdown(self):
@@ -340,9 +417,8 @@ class EvaluationView(QWidget):
         db = SessionLocal()
         try:
             reviews = db.query(ExplanationReviewRecord).order_by(ExplanationReviewRecord.created_at.desc()).limit(30).all()
-            self.table_reviews.setRowCount(0)
+            self.table_reviews.setRowCount(len(reviews))
             for i, r in enumerate(reviews):
-                self.table_reviews.insertRow(i)
                 self.table_reviews.setItem(i, 0, QTableWidgetItem(f"CASE-{r.investigation_id[:8].upper()}"))
                 self.table_reviews.setItem(i, 1, QTableWidgetItem(r.reviewer_type))
                 self.table_reviews.setItem(i, 2, QTableWidgetItem(str(r.attack_type_score or "-")))
@@ -361,6 +437,16 @@ class EvaluationView(QWidget):
         at_score = self.spin_attack.value()
         ent_score = self.spin_entity.value()
         comp_score = self.spin_comp.value()
+
+        if at_score == 0 or ent_score == 0 or comp_score == 0:
+            QMessageBox.warning(
+                self,
+                "Ratings Incomplete",
+                "Please assign an explicit score from 1 to 5 for all three rubric criteria:\n"
+                "- Attack-Type ID\n- Entity ID\n- Completeness"
+            )
+            return
+
         verdict = self.combo_verdict.currentText()
         notes = self.txt_expert_notes.toPlainText().strip()
 
@@ -374,10 +460,16 @@ class EvaluationView(QWidget):
                 reviewer_notes=notes,
             )
             self._refresh_reviews_table()
+            # Reset spinboxes to Unrated
+            self.spin_attack.setValue(0)
+            self.spin_entity.setValue(0)
+            self.spin_comp.setValue(0)
+            self.txt_expert_notes.clear()
+
             QMessageBox.information(
                 self,
                 "Expert Review Recorded",
-                f"Evaluation for CASE-{inv_id[:8].upper()} successfully stored.\n"
+                f"Evaluation for CASE-{inv_id[:8].upper()} successfully stored in forensic ledger.\n"
                 f"Verdict: {verdict}\nRubric Mean: {(at_score + ent_score + comp_score) / 3.0:.1f} / 5.0"
             )
         except Exception as e:

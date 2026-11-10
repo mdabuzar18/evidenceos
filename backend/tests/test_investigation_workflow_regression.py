@@ -3,9 +3,11 @@ import json
 import pytest
 from datetime import datetime, timezone
 from unittest.mock import patch
+from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QApplication
 
 from app.models.entities import Alert, Investigation, EvidenceRecord, Finding, AgentExecution
+from app.investigation.orchestrator import EventCentricOrchestrator
 from desktop.services.agent_service import AgentService
 from desktop.views.investigation_view import InvestigationView
 
@@ -237,7 +239,7 @@ def test_regression_6_preserving_existing_records_and_evidence_links(db_session)
             assert uid in re_ev_uids
 
 
-def test_regression_7_refreshing_gui_after_successful_execution(qapp, db_session):
+def test_regression_7_refreshing_gui_after_successful_execution(qapp, db_session, monkeypatch):
     """
     Test 7: Refreshing the GUI after successful execution.
     Verifies that triggering the workflow in InvestigationView updates the combo box,
@@ -246,9 +248,26 @@ def test_regression_7_refreshing_gui_after_successful_execution(qapp, db_session
     from PySide6.QtWidgets import QMessageBox
 
     # Seed demo case
-    AgentService.seed_demo_case(db=db_session)
+    seeded_investigation = AgentService.seed_demo_case(db=db_session)
+    monkeypatch.setattr("desktop.views.investigation_view.SessionLocal", lambda: db_session)
+    monkeypatch.setattr("desktop.services.agent_service.SessionLocal", lambda: db_session)
+
+    # Run the real event-centric workflow inline against this test transaction.
+    def execute_in_test_transaction(alert_id, on_execution_event=None, **_kwargs):
+        return EventCentricOrchestrator(max_rounds=2).run_investigation(
+            alert_id, db=db_session, max_rounds=2, on_execution_event=on_execution_event
+        )
+
+    class InlineThreadPool:
+        @staticmethod
+        def start(worker):
+            worker.run()
+
+    monkeypatch.setattr(AgentService, "run_event_centric_workflow", execute_in_test_transaction)
+    monkeypatch.setattr(QThreadPool, "globalInstance", lambda: InlineThreadPool())
 
     view = InvestigationView()
+    view.set_alert_id(seeded_investigation.alert_id)
     assert view.btn_run_agent.isEnabled()
 
     # Trigger investigation with mocked message box to prevent modal blocking in headless mode
@@ -257,11 +276,13 @@ def test_regression_7_refreshing_gui_after_successful_execution(qapp, db_session
 
     # Verify button state was restored
     assert view.btn_run_agent.isEnabled()
-    assert "Run 7-Agent" in view.btn_run_agent.text()
+    assert view.btn_run_agent.text() == "Run Investigation"
 
     # Verify GUI tables and details are populated
     assert view.combo_cases.count() > 0
     assert view.table_evidence.rowCount() >= 1
     assert view.table_findings.rowCount() >= 1
-    assert view.table_agents.rowCount() == 7
+    assert view.table_agents.rowCount() >= 10
+    assert len(view.agent_activity.nodes) == 10
+    assert view.replay_widget.records
     assert "CASE-" in view.lbl_case_id.text()

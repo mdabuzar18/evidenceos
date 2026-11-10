@@ -7,6 +7,7 @@ import {
   SearchCode,
   Sparkles,
   FileText,
+  Globe,
   Settings as SettingsIcon,
 } from 'lucide-react';
 
@@ -17,6 +18,7 @@ export type NavTab =
   | 'models'
   | 'investigation'
   | 'explainability'
+  | 'domains'
   | 'reports'
   | 'settings';
 
@@ -67,6 +69,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ activeTab, onTabChange, badgeC
       id: 'explainability' as NavTab,
       label: 'Explainability & SHAP',
       icon: Sparkles,
+      badge: null,
+    },
+    {
+      id: 'domains' as NavTab,
+      label: 'URL Threat Intelligence',
+      icon: Globe,
       badge: null,
     },
     {

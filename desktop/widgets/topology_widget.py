@@ -101,11 +101,28 @@ class NetworkTopologyWidget(QWidget):
         ]
 
         self.selected_node_id = "node-attacker"
+        self.reduced_motion = False
 
-        # Animation timer for moving packet dash
+        # Animation timer for moving packet dash (runs only when visible and motion enabled)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._animate_tick)
-        self.timer.start(50)
+
+    def set_reduced_motion(self, enabled: bool):
+        self.reduced_motion = bool(enabled)
+        if enabled:
+            self.timer.stop()
+        elif self.isVisible():
+            self.timer.start(50)
+        self.update()
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self.reduced_motion and not self.timer.isActive():
+            self.timer.start(50)
+
+    def hideEvent(self, event):
+        super().hideEvent(event)
+        self.timer.stop()
 
     def _animate_tick(self):
         self.dash_offset += 1.0

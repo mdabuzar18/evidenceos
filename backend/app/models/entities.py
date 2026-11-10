@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Integer, Float, Boolean, Text, DateTime, ForeignKey
+    Column, String, Integer, Float, Boolean, Text, DateTime, ForeignKey, UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from app.database.base import Base
@@ -31,6 +31,14 @@ class Dataset(Base):
     duplicate_count = Column(Integer, default=0)
     target_column = Column(String(128), nullable=True)
     label_distribution_json = Column(Text, default="{}")
+    is_synthetic = Column(Boolean, default=False, nullable=False)
+    sha256_hash = Column(String(64), nullable=True)
+    dataset_type = Column(String(64), default="unknown", nullable=False)
+    adapter_id = Column(String(64), default="generic_tabular", nullable=False)
+    adapter_version = Column(String(32), default="1.0.0", nullable=False)
+    telemetry_type = Column(String(64), default="network_flow", nullable=False)
+    feature_schema_hash = Column(String(64), nullable=True)
+    provenance_json = Column(Text, default="{}")
     status = Column(String(32), default="pending")  # pending, ready, error
     error_message = Column(Text, nullable=True)
     created_at = Column(DateTime, default=utc_now)
@@ -145,14 +153,18 @@ class Investigation(Base):
     plan_steps = relationship("InvestigationPlanStep", back_populates="investigation", cascade="all, delete-orphan")
     evidence_ledger = relationship("EvidenceLedgerEntry", back_populates="investigation", cascade="all, delete-orphan")
     reviews = relationship("ExplanationReviewRecord", back_populates="investigation", cascade="all, delete-orphan")
+    review_actions = relationship("AnalystReviewAction", order_by="AnalystReviewAction.created_at")
+    audit_events = relationship("InvestigationAuditEvent", order_by="InvestigationAuditEvent.sequence")
+    evidence_artifacts = relationship("EvidenceArtifact")
 
 
 class EvidenceRecord(Base):
     __tablename__ = "evidence_records"
+    __table_args__ = (UniqueConstraint("investigation_id", "evidence_uid", name="uq_evidence_record_inv_uid"),)
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False)
-    evidence_uid = Column(String(64), nullable=False, unique=True)  # EVD-001, etc.
+    evidence_uid = Column(String(64), nullable=False, index=True)  # EVD-001, etc.
     source_dataset_id = Column(String(36), nullable=True)
     source_row_id = Column(String(64), nullable=True)
     timestamp = Column(DateTime, default=utc_now)
@@ -162,6 +174,25 @@ class EvidenceRecord(Base):
     created_at = Column(DateTime, default=utc_now)
 
     investigation = relationship("Investigation", back_populates="evidence_records")
+
+
+class InvestigationRun(Base):
+    """One immutable-history execution attempt for an investigation."""
+    __tablename__ = "investigation_runs"
+    __table_args__ = (UniqueConstraint("investigation_id", "run_number", name="uq_investigation_run_number"),)
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False, index=True)
+    run_number = Column(Integer, nullable=False)
+    status = Column(String(24), nullable=False, default="running")
+    started_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    error_message = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+    investigation = relationship("Investigation")
+    executions = relationship("AgentRunExecution", back_populates="run", order_by="AgentRunExecution.execution_order")
+    events = relationship("InvestigationExecutionEvent", back_populates="run", order_by="InvestigationExecutionEvent.sequence")
 
 
 class AgentExecution(Base):
@@ -178,6 +209,52 @@ class AgentExecution(Base):
     created_at = Column(DateTime, default=utc_now)
 
     investigation = relationship("Investigation", back_populates="agent_executions")
+
+
+class AgentRunExecution(Base):
+    """Structured per-run agent execution summary, separate from legacy execution rows."""
+    __tablename__ = "agent_run_executions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False, index=True)
+    run_id = Column(String(36), ForeignKey("investigation_runs.id"), nullable=False, index=True)
+    execution_order = Column(Integer, nullable=False)
+    stage_key = Column(String(64), nullable=False)
+    agent_name = Column(String(128), nullable=False)
+    status = Column(String(24), nullable=False)
+    input_payload_json = Column(Text, nullable=False, default="{}")
+    output_payload_json = Column(Text, nullable=False, default="{}")
+    error_message = Column(Text, nullable=True)
+    execution_time_ms = Column(Integer, nullable=True)
+    started_at = Column(DateTime(timezone=True), nullable=True)
+    finished_at = Column(DateTime(timezone=True), nullable=True)
+    output_reference = Column(String(255), nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
+
+    investigation = relationship("Investigation")
+    run = relationship("InvestigationRun", back_populates="executions")
+
+
+class InvestigationExecutionEvent(Base):
+    """Append-only event stream for genuine agent execution and deterministic replay."""
+    __tablename__ = "investigation_execution_events"
+    __table_args__ = (UniqueConstraint("run_id", "sequence", name="uq_run_execution_event_sequence"),)
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False, index=True)
+    run_id = Column(String(36), ForeignKey("investigation_runs.id"), nullable=False, index=True)
+    execution_id = Column(String(36), ForeignKey("agent_run_executions.id"), nullable=True, index=True)
+    sequence = Column(Integer, nullable=False)
+    event_type = Column(String(32), nullable=False)
+    stage_key = Column(String(64), nullable=False)
+    agent_name = Column(String(128), nullable=True)
+    status = Column(String(24), nullable=False)
+    occurred_at = Column(DateTime(timezone=True), nullable=False, default=utc_now)
+    details_json = Column(Text, nullable=False, default="{}")
+    output_reference = Column(String(255), nullable=True)
+    error_message = Column(Text, nullable=True)
+
+    run = relationship("InvestigationRun", back_populates="events")
 
 
 class Finding(Base):
@@ -355,4 +432,99 @@ class NetworkRelationship(Base):
     port = Column(Integer, default=0)
     relation_type = Column(String(64), default="authorized_service")  # authorized_service, admin_channel, suspicious_probe
     created_at = Column(DateTime, default=utc_now)
+
+
+class DomainReputationRecord(Base):
+    """
+    External URL/domain threat intelligence record (via Google Safe Browsing API v5).
+    Persists inspected URL, normalized domain, threat categories, matched URLs,
+    result state (KNOWN_THREAT, NO_MATCH_FOUND, UNKNOWN, etc.), and SHA-256 digests.
+    """
+    __tablename__ = "domain_reputation_records"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    url = Column(String(512), nullable=True)
+    domain = Column(String(255), nullable=False, index=True)
+    normalized_domain = Column(String(255), nullable=False, index=True)
+    provider = Column(String(64), default="google_safe_browsing_v5")
+    result_state = Column(String(64), default="UNKNOWN")  # KNOWN_THREAT, NO_MATCH_FOUND, UNKNOWN, etc.
+    threat_types_json = Column(Text, default="[]")
+    matched_urls_json = Column(Text, default="[]")
+    cache_duration = Column(String(32), default="300s")
+    trust_score = Column(Integer, nullable=True)  # Legacy / Optional
+    risk_level = Column(String(32), default="unknown")  # high_risk, medium_risk, low_risk, unknown
+    is_cached = Column(Boolean, default=False)
+    freshness_state = Column(String(32), default="fresh")  # fresh, cached, stale, live_query, offline_cache, unavailable
+    positive_factors_json = Column(Text, default="[]")
+    negative_factors_json = Column(Text, default="[]")
+    whois_info_json = Column(Text, default="{}")
+    ssl_info_json = Column(Text, default="{}")
+    hosting_info_json = Column(Text, default="{}")
+    review_summary_json = Column(Text, default="{}")
+    raw_response_json = Column(Text, default="{}")
+    provider_scan_timestamp = Column(DateTime, nullable=True)
+    retrieved_at = Column(DateTime, default=utc_now)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=True)
+    analyst_notes = Column(Text, nullable=True)
+    content_hash = Column(String(128), nullable=True)
+    created_at = Column(DateTime, default=utc_now)
+
+    investigation = relationship("Investigation", backref="domain_reputations")
+
+
+class EvidenceArtifact(Base):
+    """Immutable identity and digest for a persisted evidence record representation."""
+    __tablename__ = "evidence_artifacts"
+    __table_args__ = (UniqueConstraint("evidence_record_id", name="uq_artifact_evidence_record"),)
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False, index=True)
+    # Historical evidence rows may be regenerated by the legacy orchestrator.
+    # Keep this immutable source identifier without an FK that would erase or block custody history.
+    evidence_record_id = Column(String(36), nullable=False)
+    evidence_uid = Column(String(64), nullable=False, index=True)
+    artifact_type = Column(String(64), nullable=False, default="serialized_evidence_record")
+    sha256 = Column(String(64), nullable=False)
+    byte_size = Column(Integer, nullable=False)
+    payload_snapshot_json = Column(Text, nullable=False)
+    source_dataset_id = Column(String(36), nullable=True)
+    source_row_id = Column(String(64), nullable=True)
+    media_type = Column(String(128), nullable=False, default="application/json")
+    acquired_at = Column(DateTime, nullable=False, default=utc_now)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class InvestigationAuditEvent(Base):
+    """Append-only, per-investigation hash chain for custody and analyst actions."""
+    __tablename__ = "investigation_audit_events"
+    __table_args__ = (
+        UniqueConstraint("investigation_id", "sequence", name="uq_audit_investigation_sequence"),
+    )
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False, index=True)
+    sequence = Column(Integer, nullable=False)
+    event_type = Column(String(64), nullable=False)
+    subject_type = Column(String(64), nullable=False)
+    subject_id = Column(String(64), nullable=False)
+    actor = Column(String(128), nullable=False)
+    occurred_at = Column(DateTime, nullable=False, default=utc_now)
+    payload_json = Column(Text, nullable=False, default="{}")
+    previous_event_hash = Column(String(72), nullable=True)
+    event_hash = Column(String(72), nullable=False, unique=True)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+
+
+class AnalystReviewAction(Base):
+    """One immutable human decision; Investigation fields remain the current-state projection."""
+    __tablename__ = "analyst_review_actions"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    investigation_id = Column(String(36), ForeignKey("investigations.id"), nullable=False, index=True)
+    audit_event_id = Column(String(36), ForeignKey("investigation_audit_events.id"), nullable=False, unique=True)
+    previous_verdict = Column(String(32), nullable=True)
+    verdict = Column(String(32), nullable=False)
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utc_now)
+    audit_event = relationship("InvestigationAuditEvent")
 

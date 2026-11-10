@@ -1,288 +1,449 @@
 import json
-from PySide6.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QGroupBox,
-    QTableWidget, QTableWidgetItem, QHeaderView, QPushButton, QSplitter,
-    QScrollArea, QFrame
-)
+from datetime import timezone
+
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QFont
-from desktop.widgets.metric_card import MetricCard
-from desktop.widgets.topology_widget import NetworkTopologyWidget
-from desktop.services.dataset_service import DatasetService
-from desktop.services.model_service import ModelService
-from desktop.services.agent_service import AgentService
+from PySide6.QtGui import QFont
+from PySide6.QtWidgets import (
+    QComboBox, QFrame, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QListWidgetItem, QPushButton, QScrollArea, QSplitter, QVBoxLayout,
+    QWidget, QSizePolicy,
+)
+
+from app.database.session import SessionLocal
+from app.models.entities import (
+    AgentExecution, Alert, Dataset, DomainReputationRecord, EvidenceLedgerEntry,
+    Finding, Investigation, NetworkEntity, NetworkRelationship,
+)
+from desktop.widgets.forensic_components import AvailabilityStrip, EventFingerprint, EventTimeline
+from desktop.widgets.glass import GlassSearchField
+from desktop.widgets.animation_helpers import AnimationManager
 
 
 class OverviewView(QWidget):
-    navigate_to_tab = Signal(int)  # tab index
+    """Event Intelligence workspace backed only by persisted records."""
+
+    investigate_event = Signal(str)
+    navigate_to_tab = Signal(int)  # retained for existing desktop callers
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.selected_event_uid = ""
+        self.selected_alert_id = None
+        self._all_alerts_data = []
+        self._event_by_id = {}
         self._init_ui()
         self.refresh_telemetry()
 
     def _init_ui(self):
-        # Outer layout containing single top-level QScrollArea
-        outer_layout = QVBoxLayout(self)
-        outer_layout.setContentsMargins(0, 0, 0, 0)
-        outer_layout.setSpacing(0)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(22, 18, 22, 18)
+        root.setSpacing(12)
 
-        scroll_area = QScrollArea(self)
-        scroll_area.setWidgetResizable(True)
-        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-
-        content_widget = QWidget()
-        content_layout = QVBoxLayout(content_widget)
-        content_layout.setContentsMargins(16, 14, 16, 16)
-        content_layout.setSpacing(14)
-
-        # 1. Headline Banner with Context & Quick Navigation
-        banner = QGroupBox("EVIDENCEOS COMMAND CENTER · OPERATIONAL OVERVIEW")
-        banner_layout = QHBoxLayout(banner)
-        banner_layout.setContentsMargins(14, 10, 14, 10)
-
-        title_col = QVBoxLayout()
-        lbl_h1 = QLabel("Explainable Intrusion Detection & Incident Investigation")
-        lbl_h1.setStyleSheet("font-size: 16px; font-weight: bold; color: #ffffff;")
-        lbl_desc = QLabel("Coordinating 7 specialized AI agents across verified network telemetry, leak-free Scikit-Learn models, and SHAP attribution graphs.")
-        lbl_desc.setStyleSheet("font-size: 11px; color: #94a3b8;")
-        title_col.addWidget(lbl_h1)
-        title_col.addWidget(lbl_desc)
-        banner_layout.addLayout(title_col, stretch=1)
-
-        btn_investigate = QPushButton("Open Investigation Studio")
-        btn_investigate.setObjectName("actionButton")
-        btn_investigate.clicked.connect(lambda: self.navigate_to_tab.emit(3))
-        banner_layout.addWidget(btn_investigate)
-
-        btn_datasets = QPushButton("Dataset Telemetry")
-        btn_datasets.clicked.connect(lambda: self.navigate_to_tab.emit(1))
-        banner_layout.addWidget(btn_datasets)
-
-        content_layout.addWidget(banner)
-
-        # 2. Compact 6 KPI Metric Cards Strip
-        kpi_row = QHBoxLayout()
-        kpi_row.setSpacing(10)
-
-        self.kpi_alerts = MetricCard("Active Alerts", "1", "1 Case Active", "#ef4444", 60)
-        self.kpi_threats = MetricCard("Threat Severity", "High", "Bastion Anomaly", "#f59e0b", 75)
-        self.kpi_datasets = MetricCard("Datasets", "0", "0 flows [DB]", "#06b6d4", 50)
-        self.kpi_model = MetricCard("Model ROC-AUC", "N/A", "No Model Trained", "#10b981", 0)
-        self.kpi_cases = MetricCard("Cases", "0", "0 Verified [DB]", "#06b6d4", 40)
-        self.kpi_agents = MetricCard("Agent Status", "Standby", "7 Agents Registered", "#10b981", 80)
-
-        for card in [self.kpi_alerts, self.kpi_threats, self.kpi_datasets, self.kpi_model, self.kpi_cases, self.kpi_agents]:
-            card.setMinimumWidth(150)
-            kpi_row.addWidget(card)
-        content_layout.addLayout(kpi_row)
-
-        # 3. Interactive Threat Topology & Entity Inspector
-        topo_box = QGroupBox("Interactive Threat Activity Topology & Entity Telemetry · [SIMULATION TELEMETRY]")
-        topo_layout = QHBoxLayout(topo_box)
-        topo_layout.setContentsMargins(10, 8, 10, 8)
+        heading = QHBoxLayout()
+        title_stack = QVBoxLayout()
+        title = QLabel("Event Intelligence")
+        title.setObjectName("pageTitle")
+        subtitle = QLabel("Persisted detection records · select an event to inspect its evidence context")
+        subtitle.setObjectName("pageSubtitle")
+        title_stack.addWidget(title)
+        title_stack.addWidget(subtitle)
+        heading.addLayout(title_stack)
+        heading.addStretch(1)
+        self.lbl_alert_count = QLabel("0 EVENTS")
+        self.lbl_alert_count.setObjectName("monoMeta")
+        heading.addWidget(self.lbl_alert_count)
+        self.btn_investigate = QPushButton("Investigate Selected Event  →")
+        self.btn_investigate.setObjectName("primaryAction")
+        self.btn_investigate.setEnabled(False)
+        self.btn_investigate.clicked.connect(self._investigate_selected)
+        heading.addWidget(self.btn_investigate)
+        root.addLayout(heading)
 
         splitter = QSplitter(Qt.Horizontal)
+        splitter.setObjectName("eventWorkspaceSplitter")
+        splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(1)
+        self.workspace_splitter = splitter
 
-        # Left: Interactive SVG/QPainter topology canvas
-        self.topo_canvas = NetworkTopologyWidget()
-        self.topo_canvas.node_selected.connect(self._on_node_selected)
-        splitter.addWidget(self.topo_canvas)
+        queue = QFrame()
+        queue.setObjectName("queueSurface")
+        queue.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
+        queue_layout = QVBoxLayout(queue)
+        queue_layout.setContentsMargins(13, 12, 12, 12)
+        queue_layout.setSpacing(8)
+        queue_layout.setAlignment(Qt.AlignTop)
+        queue_head = QHBoxLayout()
+        queue_title = QLabel("EVENT QUEUE")
+        queue_title.setObjectName("sectionEyebrow")
+        self.lbl_visible_count = QLabel("0 visible")
+        self.lbl_visible_count.setObjectName("quietMeta")
+        queue_head.addWidget(queue_title)
+        queue_head.addStretch(1)
+        queue_head.addWidget(self.lbl_visible_count)
+        queue_layout.addLayout(queue_head)
 
-        # Right: Entity Inspector Drawer
-        self.inspector_panel = QFrame()
-        self.inspector_panel.setStyleSheet("background-color: #0b111e; border: 1px solid #1e293b; border-radius: 5px; padding: 6px;")
-        self.inspector_panel.setMinimumWidth(280)
-        self.inspector_panel.setMaximumWidth(380)
-        insp_layout = QVBoxLayout(self.inspector_panel)
-        insp_layout.setContentsMargins(10, 8, 10, 8)
-        insp_layout.setSpacing(6)
+        self.txt_filter = QLineEdit()
+        GlassSearchField.apply(self.txt_filter)
+        self.txt_filter.setPlaceholderText("Search IP, event ID or detection")
+        self.txt_filter.textChanged.connect(self._apply_filters)
+        queue_layout.addWidget(self.txt_filter)
 
-        lbl_insp_header = QLabel("ENTITY INSPECTOR")
-        lbl_insp_header.setStyleSheet("color: #64748b; font-size: 10px; font-weight: bold; font-family: monospace;")
-        insp_layout.addWidget(lbl_insp_header)
+        filter_row = QHBoxLayout()
+        filter_row.setSpacing(6)
+        self.combo_severity = QComboBox()
+        self.combo_severity.addItems(["Any severity", "Critical", "High", "Medium", "Low"])
+        self.combo_severity.currentIndexChanged.connect(self._apply_filters)
+        filter_row.addWidget(self.combo_severity, 1)
+        self.combo_status = QComboBox()
+        self.combo_status.addItems(["Any status", "Not started", "Open", "Investigating", "Verified", "Closed"])
+        self.combo_status.currentIndexChanged.connect(self._apply_filters)
+        filter_row.addWidget(self.combo_status, 1)
+        self.combo_sort = QComboBox()
+        self.combo_sort.addItems(["Newest", "Oldest", "Severity"])
+        self.combo_sort.currentIndexChanged.connect(self._apply_filters)
+        filter_row.addWidget(self.combo_sort)
+        queue_layout.addLayout(filter_row)
 
-        self.lbl_insp_ip = QLabel("192.168.1.105")
-        self.lbl_insp_ip.setStyleSheet("color: #22d3ee; font-size: 15px; font-weight: bold; font-family: monospace;")
-        insp_layout.addWidget(self.lbl_insp_ip)
+        self.event_list = QListWidget()
+        self.event_list.setObjectName("eventQueue")
+        self.event_list.setSelectionMode(QListWidget.SingleSelection)
+        self.event_list.setSpacing(4)
+        self.event_list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.event_list.currentItemChanged.connect(self._on_event_selected)
+        queue_layout.addWidget(self.event_list)
 
-        self.lbl_insp_role = QLabel("Host: Compromised Bastion Host  ·  CRITICAL")
-        self.lbl_insp_role.setStyleSheet("color: #ef4444; font-size: 11px; font-weight: bold;")
-        insp_layout.addWidget(self.lbl_insp_role)
+        self.empty_state = QLabel("No alert records are available. Import telemetry or create a persisted alert to begin.")
+        self.empty_state.setObjectName("emptyState")
+        self.empty_state.setWordWrap(True)
+        self.empty_state.setAlignment(Qt.AlignCenter)
+        queue_layout.addWidget(self.empty_state)
+        queue_layout.addStretch(1)
 
-        self.lbl_insp_risk = QLabel("Calculated Risk Score: 94 / 100")
-        self.lbl_insp_risk.setStyleSheet("color: #f8fafc; font-size: 11px; font-family: monospace;")
-        insp_layout.addWidget(self.lbl_insp_risk)
+        refresh_row = QHBoxLayout()
+        refresh_row.addStretch(1)
+        self.btn_refresh = QPushButton("Refresh records")
+        self.btn_refresh.setObjectName("quietAction")
+        self.btn_refresh.clicked.connect(self.refresh_telemetry)
+        refresh_row.addWidget(self.btn_refresh)
+        queue_layout.addLayout(refresh_row)
+        splitter.addWidget(queue)
 
-        self.lbl_insp_flows = QLabel("Monitored Flow Volume: 1420 flows (Alerts: 6)")
-        self.lbl_insp_flows.setStyleSheet("color: #cbd5e1; font-size: 11px; font-family: monospace;")
-        insp_layout.addWidget(self.lbl_insp_flows)
+        detail_scroll = QScrollArea()
+        detail_scroll.setObjectName("eventDetailScroll")
+        detail_scroll.setWidgetResizable(True)
+        detail_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        detail_scroll.setFrameShape(QFrame.NoFrame)
+        detail = QWidget()
+        detail.setObjectName("eventDetail")
+        detail_layout = QVBoxLayout(detail)
+        detail_layout.setContentsMargins(14, 0, 0, 0)
+        detail_layout.setSpacing(10)
 
-        lbl_ports = QLabel("Observed Active Fingerprints:")
-        lbl_ports.setStyleSheet("color: #94a3b8; font-size: 10px; font-weight: bold; margin-top: 4px;")
-        insp_layout.addWidget(lbl_ports)
+        self.fingerprint = EventFingerprint()
+        detail_layout.addWidget(self.fingerprint)
 
-        self.lbl_services = QLabel("• Inbound Port: 48210\n• High SYN Burst (DDoS)\n• OS: Ubuntu 22.04 LTS")
-        self.lbl_services.setStyleSheet("color: #e2e8f0; font-size: 11px; font-family: monospace; background: #080d17; padding: 6px; border-radius: 4px; border: 1px solid #1e293b;")
-        insp_layout.addWidget(self.lbl_services)
+        self.availability_header_widget = QWidget()
+        availability_header = QHBoxLayout(self.availability_header_widget)
+        availability_header.setContentsMargins(0, 0, 0, 0)
+        availability_label = QLabel("EVIDENCE AVAILABILITY")
+        availability_label.setObjectName("sectionEyebrow")
+        self.lbl_availability_source = QLabel("LOCAL RECORD CHECK")
+        self.lbl_availability_source.setObjectName("quietMeta")
+        availability_header.addWidget(availability_label)
+        availability_header.addStretch(1)
+        availability_header.addWidget(self.lbl_availability_source)
+        detail_layout.addWidget(self.availability_header_widget)
+        self.availability = AvailabilityStrip()
+        detail_layout.addWidget(self.availability)
 
-        btn_corr = QPushButton("Correlate in Investigation Studio")
-        btn_corr.setObjectName("actionButton")
-        btn_corr.clicked.connect(lambda: self.navigate_to_tab.emit(3))
-        insp_layout.addWidget(btn_corr)
-        insp_layout.addStretch()
+        self.timeline = EventTimeline()
+        detail_layout.addWidget(self.timeline)
 
-        splitter.addWidget(self.inspector_panel)
-        splitter.setStretchFactor(0, 3)
+        self.detail_empty = QLabel("Select an event in the queue to inspect its fingerprint and locally available context.")
+        self.detail_empty.setObjectName("emptyHint")
+        self.detail_empty.setWordWrap(True)
+        detail_layout.addWidget(self.detail_empty)
+        self.availability_header_widget.setVisible(False)
+        self.availability.setVisible(False)
+        self.timeline.setVisible(False)
+        detail_layout.addStretch(1)
+        detail_scroll.setWidget(detail)
+        splitter.addWidget(detail_scroll)
+        splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
+        splitter.setSizes([365, 820])
+        root.addWidget(splitter, 1)
 
-        topo_layout.addWidget(splitter)
-        content_layout.addWidget(topo_box)
+        self.lbl_selected = QLabel("No event selected.")
+        self.lbl_selected.setObjectName("detailLine")
+        self.lbl_selected.setVisible(False)
 
-        # 4. Verified Incident Stream Table
-        stream_box = QGroupBox("Verified Incident Event Telemetry · [CASE EVIDENCE STORE]")
-        stream_layout = QVBoxLayout(stream_box)
-        stream_layout.setContentsMargins(10, 8, 10, 8)
+    @staticmethod
+    def _event_uid(alert):
+        return f"EVT-{alert.id[:8].upper()}"
 
-        self.table = QTableWidget()
-        self.table.setColumnCount(8)
-        self.table.setHorizontalHeaderLabels([
-            "UID", "Timestamp (UTC)", "Source Entity", "Target Entity", "Threat Classification", "ML Confidence", "Truth Status", "Action"
-        ])
-        
-        # Sizing & Resize Modes for Columns
-        header = self.table.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.Interactive)
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.Stretch)
-        header.setSectionResizeMode(5, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(6, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(7, QHeaderView.Fixed)
-        self.table.setColumnWidth(7, 95)
-        
-        self.table.verticalHeader().setVisible(False)
-        self.table.setAlternatingRowColors(True)
-        self.table.setSelectionBehavior(QTableWidget.SelectRows)
-        self.table.setSelectionMode(QTableWidget.SingleSelection)
-        self.table.setMinimumHeight(190)
+    @staticmethod
+    def _format_timestamp(timestamp):
+        if timestamp is None:
+            return "Time not recorded"
+        if timestamp.tzinfo is None:
+            timestamp = timestamp.replace(tzinfo=timezone.utc)
+        return timestamp.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
-        stream_layout.addWidget(self.table)
-        content_layout.addWidget(stream_box)
+    @staticmethod
+    def _is_synthetic(alert, dataset_name=""):
+        source = (alert.source_dataset_id or "").lower()
+        source_info = f"{source} {dataset_name.lower()}"
+        return not source or any(marker in source_info for marker in ("sample", "demo", "benchmark", "synthetic"))
 
-        scroll_area.setWidget(content_widget)
-        outer_layout.addWidget(scroll_area)
-
-    def _on_node_selected(self, node: dict):
-        self.lbl_insp_ip.setText(node["ip"])
-        self.lbl_insp_role.setText(f"Host: {node['label']}  ·  {node['status'].upper()}")
-        self.lbl_insp_role.setStyleSheet(f"color: {node['color'].name()}; font-size: 11px; font-weight: bold;")
-        self.lbl_insp_risk.setText(f"Calculated Risk Score: {node['risk']} / 100")
-        self.lbl_insp_flows.setText(f"Monitored Flow Volume: {node['flows']} flows (Alerts: {node['alerts']})")
-        svcs_text = "\n".join([f"• {s}" for s in node.get("services", [])])
-        self.lbl_services.setText(svcs_text)
+    def _event_data(self, alert, investigation_status, dataset_name=""):
+        return {
+            "id": alert.id,
+            "uid": self._event_uid(alert),
+            "timestamp": self._format_timestamp(alert.timestamp),
+            "timestamp_sort": alert.timestamp,
+            "src_ip": alert.src_ip or "—",
+            "src_port": alert.src_port or 0,
+            "dst_ip": alert.dst_ip or "—",
+            "dst_port": alert.dst_port or 0,
+            "protocol": alert.protocol or "—",
+            "classification": alert.attack_category or "Unclassified",
+            "severity": (alert.severity or "unknown").lower(),
+            "confidence": alert.confidence,
+            "status": investigation_status or "Not started",
+            "synthetic": self._is_synthetic(alert, dataset_name),
+            "raw_features_json": alert.raw_features_json,
+        }
 
     def refresh_telemetry(self):
-        datasets = DatasetService.list_datasets()
-        models = ModelService.list_models()
-        invs = AgentService.list_investigations()
+        preferred_id = self.selected_alert_id
+        try:
+            db = SessionLocal()
+            try:
+                alerts = db.query(Alert).order_by(Alert.timestamp.desc()).all()
+                investigations = {i.alert_id: i.status for i in db.query(Investigation).all()}
+                datasets = {d.id: d.name for d in db.query(Dataset).all()}
+                self._all_alerts_data = [
+                    self._event_data(a, investigations.get(a.id), datasets.get(a.source_dataset_id, ""))
+                    for a in alerts
+                ]
+            finally:
+                db.close()
+            self.lbl_alert_count.setText(f"{len(self._all_alerts_data):02d} PERSISTED EVENTS")
+            self._populate_queue(self._filtered_events(), preferred_id)
+        except Exception:
+            self._all_alerts_data = []
+            self._event_by_id = {}
+            self.lbl_alert_count.setText("RECORD RETRIEVAL FAILED")
+            self.empty_state.setText("Alert records could not be retrieved. Check the local database connection.")
+            self.empty_state.setVisible(True)
+            self.event_list.setVisible(False)
+            self.btn_investigate.setEnabled(False)
+            self._clear_detail()
 
-        # 1. Real Dataset Metrics
-        total_rows = sum(d.row_count or 0 for d in datasets)
-        self.kpi_datasets.set_value(str(len(datasets)), f"{total_rows:,} flows [DB]")
-
-        # 2. Genuine Model Evaluation Metric (Verify held-out evaluation)
-        if models:
-            latest_model = models[0]
-            if latest_model.evaluations:
-                e = latest_model.evaluations[0]
-                acc_val = f"{e.accuracy * 100:.1f}%"
-                self.kpi_model.set_value(acc_val, f"{latest_model.name[:12]} [TEST ACC]")
-            else:
-                self.kpi_model.set_value("Trained", f"{latest_model.algorithm} [UNTESTED]")
+    def _filtered_events(self):
+        term = self.txt_filter.text().strip().lower()
+        severity = self.combo_severity.currentText().lower()
+        status = self.combo_status.currentText().lower()
+        events = []
+        for event in self._all_alerts_data:
+            text = " ".join((event["uid"], event["src_ip"], event["dst_ip"], event["classification"], event["protocol"])).lower()
+            if term and term not in text:
+                continue
+            if severity != "any severity" and event["severity"] != severity:
+                continue
+            if status != "any status" and event["status"].lower().replace("_", " ") != status:
+                continue
+            events.append(event)
+        sort = self.combo_sort.currentText()
+        if sort == "Oldest":
+            events.sort(key=lambda e: e["timestamp_sort"] or 0)
+        elif sort == "Severity":
+            rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+            events.sort(key=lambda e: (rank.get(e["severity"], 4), e["timestamp_sort"] or 0), reverse=False)
         else:
-            self.kpi_model.set_value("N/A", "No Model Trained")
+            events.sort(key=lambda e: e["timestamp_sort"] or 0, reverse=True)
+        return events
 
-        # 3. Cases & Active Investigations
-        verified_cases = sum(1 for i in invs if i.status == "verified")
-        self.kpi_cases.set_value(str(len(invs)), f"{verified_cases} Verified [DB]")
+    def _apply_filters(self, *_):
+        selected = self.selected_alert_id
+        self._populate_queue(self._filtered_events(), selected)
 
-        if invs:
-            self.kpi_alerts.set_value(str(len(invs)), f"Case {invs[0].id[:8]}")
-            self.kpi_threats.set_value(invs[0].severity.capitalize(), f"Status: {invs[0].status}")
+    def _populate_queue(self, events, preferred_id=None):
+        self.event_list.blockSignals(True)
+        self.event_list.clear()
+        self._event_by_id = {event["id"]: event for event in events}
+        for index, event in enumerate(events, start=1):
+            item = QListWidgetItem()
+            item.setData(Qt.UserRole, event["id"])
+            item.setSizeHint(self._queue_row_size())
+            self.event_list.addItem(item)
+            self.event_list.setItemWidget(item, self._make_queue_row(event, index))
+        self.event_list.setVisible(bool(events))
+        if events:
+            AnimationManager.instance().fade_in(self.event_list, 150)
+        self.empty_state.setVisible(not events)
+        self.empty_state.setText(
+            "No alert records are available. Import telemetry or create a persisted alert to begin."
+            if not self._all_alerts_data else "No events match these filters. Adjust the search or filters."
+        )
+        self.lbl_visible_count.setText(f"{len(events)} visible")
+        self.event_list.blockSignals(False)
+        target = next((i for i in range(self.event_list.count()) if self.event_list.item(i).data(Qt.UserRole) == preferred_id), -1) if preferred_id else -1
+        if target >= 0:
+            self.event_list.setCurrentRow(target)
+            self._on_event_selected(self.event_list.currentItem())
         else:
-            self.kpi_alerts.set_value("0", "No Active Cases")
-            self.kpi_threats.set_value("None", "System Normal")
+            self.selected_alert_id = None
+            self.selected_event_uid = ""
+            self.btn_investigate.setEnabled(False)
+            self._clear_detail()
+        self._fit_queue_height(len(events))
 
-        # 4. Agent Executions Health (Check actual completed runs)
-        total_execs = sum(len(i.agent_executions) for i in invs)
-        if total_execs > 0:
-            self.kpi_agents.set_value(f"{total_execs} Runs", "7 Agents Active")
-        else:
-            self.kpi_agents.set_value("Standby", "7 Agents Registered")
+    def _queue_row_size(self):
+        from PySide6.QtCore import QSize
+        return QSize(max(180, self.event_list.viewport().width() - 8), 86)
 
-        # 5. Populate Table with Real DB Evidence Records when available
-        table_rows = []
-        if invs and invs[0].evidence_records:
-            active_inv = invs[0]
-            for ev in active_inv.evidence_records:
-                try:
-                    fields = json.loads(ev.field_references_json) if ev.field_references_json else {}
-                except Exception:
-                    fields = {}
-                src = fields.get("src_ip", "192.168.1.105")
-                dst = f"{fields.get('dst_ip', '10.0.0.1')}:{fields.get('port', 80)}"
-                cat = "Suspicious Network Flow"
-                if "SYN" in ev.original_record_json:
-                    cat = "TCP SYN Flood Burst"
-                elif "Port" in ev.original_record_json or "Packets/s" in ev.original_record_json:
-                    cat = "Reconnaissance Sweep"
-                elif "password" in ev.original_record_json.lower() or "sshd" in ev.original_record_json:
-                    cat = "SSH Brute-Force Auth"
-                elif "Beacon" in ev.original_record_json or "198.51.100.44" in ev.original_record_json:
-                    cat = "Periodic Beacon Signal"
-                
-                status_label = "Verified" if ev.content_hash else "Observed"
-                ts_str = ev.timestamp.strftime("%H:%M:%S.%f")[:-3] if ev.timestamp else "08:14:22.000"
-                table_rows.append((ev.evidence_uid, ts_str, src, dst, cat, "95%", status_label))
-        else:
-            # Fallback benchmark simulation events with clear label
-            table_rows = [
-                ("EVD-001", "08:14:22.105", "192.168.1.105", "10.0.0.1:80", "TCP SYN Flood Burst [BENCHMARK]", "96.0%", "Verified"),
-                ("EVD-002", "08:14:25.412", "192.168.1.105", "10.0.0.1:80", "Sequential Port Probing [BENCHMARK]", "91.2%", "Verified"),
-                ("EVD-003", "08:14:31.890", "192.168.1.105", "10.0.0.2:22", "SSH Root Auth Failure [BENCHMARK]", "94.5%", "Verified"),
-                ("EVD-004", "08:15:02.044", "10.0.0.1", "198.51.100.44:8080", "Periodic Beaconing Keepalive [BENCHMARK]", "89.0%", "Unverified"),
-            ]
+    def _make_queue_row(self, event, index):
+        row = QFrame()
+        row.setObjectName("eventQueueRow")
+        layout = QVBoxLayout(row)
+        layout.setContentsMargins(10, 7, 10, 7)
+        layout.setSpacing(3)
+        head = QHBoxLayout()
+        uid = QLabel(f"{index:02d}  {event['uid']}")
+        uid.setObjectName("instrumentId")
+        severity = QLabel(event["severity"].upper())
+        severity.setObjectName("queueSeverity")
+        severity.setProperty("severity", event["severity"])
+        head.addWidget(uid, 1)
+        head.addWidget(severity)
+        layout.addLayout(head)
+        kind = QLabel(event["classification"] + ("  ·  SYNTHETIC" if event["synthetic"] else ""))
+        kind.setObjectName("queueDetection")
+        kind.setWordWrap(False)
+        kind.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        layout.addWidget(kind)
+        route = QLabel(f"{event['src_ip']}:{event['src_port']}  →  {event['dst_ip']}:{event['dst_port']}   ·   {event['protocol']}")
+        route.setObjectName("queueRoute")
+        route.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        layout.addWidget(route)
+        status_label = event["status"].replace("_", " ").upper()
+        meta = QLabel(f"{event['timestamp']} UTC   ·   INVESTIGATION {status_label}")
+        meta.setObjectName("queueMeta")
+        layout.addWidget(meta)
+        return row
 
-        self.table.setRowCount(len(table_rows))
-        for row_idx, ev in enumerate(table_rows):
-            for col_idx, val in enumerate(ev):
-                item = QTableWidgetItem(val)
-                item.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
-                if col_idx == 0:
-                    item.setForeground(QColor("#22d3ee"))
-                    font = item.font()
-                    font.setFamily("monospace")
-                    font.setBold(True)
-                    item.setFont(font)
-                elif col_idx in (1, 2, 3):
-                    font = item.font()
-                    font.setFamily("monospace")
-                    item.setFont(font)
-                    item.setForeground(QColor("#cbd5e1" if col_idx != 1 else "#94a3b8"))
-                elif col_idx == 4:
-                    item.setForeground(QColor("#ef4444" if "Flood" in val or "Beacon" in val else "#f59e0b"))
-                elif col_idx == 5:
-                    item.setForeground(QColor("#10b981"))
-                    font = item.font()
-                    font.setFamily("monospace")
-                    item.setFont(font)
-                elif col_idx == 6:
-                    item.setForeground(QColor("#10b981" if "Verified" in val else "#f59e0b"))
-                self.table.setItem(row_idx, col_idx, item)
+    def _fit_queue_height(self, count):
+        # Keep a small queue instrument; let it scroll when records exceed the viewport.
+        self.event_list.setFixedHeight(min(430, max(102, count * 90 + 6)))
 
-            btn = QPushButton("Inspect")
-            btn.setStyleSheet("padding: 3px 10px; font-size: 11px;")
-            btn.clicked.connect(lambda _, r=row_idx: self.navigate_to_tab.emit(3))
-            self.table.setCellWidget(row_idx, 7, btn)
+    def _on_event_selected(self, current, _previous=None):
+        if current is None:
+            self.selected_alert_id = None
+            self.selected_event_uid = ""
+            self.btn_investigate.setEnabled(False)
+            self._clear_detail()
+            return
+        alert_id = current.data(Qt.UserRole)
+        event = self._event_by_id.get(alert_id)
+        if not event:
+            return
+        self.selected_alert_id = alert_id
+        self.selected_event_uid = event["uid"]
+        self.btn_investigate.setEnabled(True)
+        self.detail_empty.setVisible(False)
+        self.availability_header_widget.setVisible(True)
+        self.availability.setVisible(True)
+        self.timeline.setVisible(True)
+        self.fingerprint.show_event(event)
+        AnimationManager.instance().fade_in(self.fingerprint, 160)
+        self._load_event_context(event)
+
+    def _load_event_context(self, event):
+        statuses = {}
+        raw_state = "NOT AVAILABLE"
+        raw_detail = ""
+        try:
+            raw = json.loads(event.get("raw_features_json") or "{}")
+            if isinstance(raw, dict) and raw:
+                raw_state, raw_detail = "AVAILABLE", f"{len(raw)} fields"
+            elif raw:
+                raw_state = "AVAILABLE"
+        except (TypeError, ValueError, json.JSONDecodeError):
+            raw_state = "RETRIEVAL FAILED"
+        statuses["Traffic"] = (raw_state, raw_detail)
+        related = []
+        try:
+            db = SessionLocal()
+            try:
+                topology_ips = {row.ip_address for row in db.query(NetworkEntity).filter(NetworkEntity.ip_address.in_([event["src_ip"], event["dst_ip"]])).all()}
+                relationship = db.query(NetworkRelationship).filter(
+                    NetworkRelationship.src_ip == event["src_ip"], NetworkRelationship.dst_ip == event["dst_ip"]
+                ).first()
+                topology_count = len(topology_ips) + (1 if relationship else 0)
+                statuses["Topology"] = ("AVAILABLE", f"{topology_count} records") if topology_count else ("NOT AVAILABLE", "")
+
+                related_alerts = db.query(Alert).filter(
+                    Alert.id != event["id"],
+                    ((Alert.src_ip == event["src_ip"]) | (Alert.dst_ip == event["src_ip"]) |
+                     (Alert.src_ip == event["dst_ip"]) | (Alert.dst_ip == event["dst_ip"]))
+                ).order_by(Alert.timestamp.asc()).all()
+                related = [self._event_data(a, "Related event") for a in related_alerts]
+                statuses["Related events"] = ("AVAILABLE", f"{len(related)} records") if related else ("NOT AVAILABLE", "")
+
+                inv = db.query(Investigation).filter(Investigation.alert_id == event["id"]).first()
+                domain_records = []
+                if inv:
+                    domain_records = db.query(DomainReputationRecord).filter(DomainReputationRecord.investigation_id == inv.id).all()
+                raw = json.loads(event.get("raw_features_json") or "{}")
+                has_domain = any("dns" in str(k).lower() or "domain" in str(k).lower() for k in raw.keys()) if isinstance(raw, dict) else False
+                if domain_records:
+                    statuses["DNS / domain"] = ("AVAILABLE", f"{len(domain_records)} records")
+                elif has_domain:
+                    statuses["DNS / domain"] = ("AVAILABLE", "event fields")
+                else:
+                    statuses["DNS / domain"] = ("NOT AVAILABLE", "")
+
+                has_model_explanation = False
+                if inv:
+                    entries = db.query(EvidenceLedgerEntry).filter(EvidenceLedgerEntry.investigation_id == inv.id).all()
+                    for entry in entries:
+                        try:
+                            payload = json.loads(entry.raw_payload_json or "{}")
+                        except (ValueError, TypeError):
+                            continue
+                        if isinstance(payload, dict) and any(k.lower() in {"shap", "shap_values", "feature_attributions"} for k in payload):
+                            has_model_explanation = True
+                    if not has_model_explanation:
+                        executions = db.query(AgentExecution).filter(AgentExecution.investigation_id == inv.id).all()
+                        for execution in executions:
+                            try:
+                                payload = json.loads(execution.output_payload_json or "{}")
+                            except (ValueError, TypeError):
+                                continue
+                            if isinstance(payload, dict) and any("shap" in k.lower() or "attribution" in k.lower() for k in payload):
+                                has_model_explanation = True
+                                break
+                statuses["Model explanation"] = ("AVAILABLE", "recorded") if has_model_explanation else ("NOT AVAILABLE", "")
+            finally:
+                db.close()
+        except Exception:
+            for key in ("Topology", "Related events", "DNS / domain", "Model explanation"):
+                statuses[key] = ("RETRIEVAL FAILED", "")
+
+        self.availability.set_statuses(statuses)
+        self.timeline.set_events(related, event["id"], event)
+
+    def _clear_detail(self):
+        self.detail_empty.setVisible(True)
+        self.availability_header_widget.setVisible(False)
+        self.availability.setVisible(False)
+        self.timeline.setVisible(False)
+        self.fingerprint.show_event(None)
+        self.availability.set_statuses({})
+        self.timeline.set_events([], None, None)
+
+    def _investigate_selected(self):
+        if self.selected_alert_id:
+            self.investigate_event.emit(self.selected_alert_id)

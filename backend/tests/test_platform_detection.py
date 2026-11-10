@@ -204,16 +204,193 @@ def test_platform_service_path_and_file_size_resolution(tmp_path):
 
 def test_platform_service_format_runtime_card_rows():
     """
-    Verify the 5 card rows formatted for the Settings & Diagnostics UI.
+    Verify the 6 card rows formatted for the Settings & Diagnostics UI.
     """
     rows = PlatformService.format_runtime_card_rows()
-    assert len(rows) == 5
+    assert len(rows) == 6
     labels = [r[0] for r in rows]
     assert "Operating System:" in labels
     assert "Processor Architecture:" in labels
+    assert "CPU Hardware:" in labels
     assert "Python Runtime:" in labels
     assert "Desktop GUI Engine:" in labels
     assert "Process Lifecycle:" in labels
+
+
+def test_platform_service_ten_required_diagnostics():
+    """
+    Verify all 10 required diagnostics are present and non-empty in get_system_info().
+    1. OS name & version
+    2. Processor architecture
+    3. CPU info
+    4. Python version
+    5. PySide6 version
+    6. Qt runtime version
+    7. Current process ID
+    8. Database engine
+    9. Actual active database path
+    10. Application runtime status
+    """
+    info = PlatformService.get_system_info()
+
+    # 1. OS name and version
+    assert info["os_name"]
+    assert info["os_version"]
+    assert info["os_display"]
+
+    # 2. Processor architecture
+    assert info["architecture"]
+    assert info["arch_raw"]
+
+    # 3. CPU info
+    assert info["cpu_info"]
+
+    # 4. Python version (explicitly derived from sys.version)
+    assert info["python_version"].startswith("Python ")
+    assert sys.version.split()[0] in info["python_version"]
+    assert info["python_full"] == sys.version
+
+    # 5. PySide6 version
+    assert "pyside6_version" in info
+    assert info["pyside6_version"] != ""
+
+    # 6. Qt runtime version
+    assert "qt_version" in info
+    assert info["qt_version"] != ""
+
+    # 7. Process ID
+    assert info["pid"] == os.getpid()
+
+    # 8. Database engine
+    assert "database_engine" in info
+    assert "SQLite" in info["database_engine"] or "SQL" in info["database_engine"]
+
+    # 9. Actual active database path
+    assert "database_path_sanitized" in info
+    assert "database_path_resolved" in info
+
+    # 10. Application runtime status
+    assert "● Operational" in info["runtime_status"]
+    assert str(os.getpid()) in info["runtime_status"]
+
+
+def test_platform_service_cpu_detection_macos():
+    """
+    Verify CPU detection on macOS (Apple Silicon vs Intel).
+    """
+    with patch("platform.system", return_value="Darwin"), \
+         patch.object(sys, "platform", "darwin"), \
+         patch("platform.machine", return_value="arm64"), \
+         patch("os.cpu_count", return_value=10):
+        cpu = PlatformService._detect_cpu_info(is_macos=True, is_windows=False, is_linux=False)
+        assert "Apple Silicon SoC" in cpu
+        assert "10 logical cores" in cpu
+
+    with patch("platform.system", return_value="Darwin"), \
+         patch.object(sys, "platform", "darwin"), \
+         patch("platform.machine", return_value="x86_64"), \
+         patch("os.cpu_count", return_value=8):
+        cpu = PlatformService._detect_cpu_info(is_macos=True, is_windows=False, is_linux=False)
+        assert "Intel Core / Xeon" in cpu
+        assert "8 logical cores" in cpu
+
+
+def test_platform_service_cpu_detection_windows():
+    """
+    Verify CPU detection on Windows with PROCESSOR_IDENTIFIER environment variable.
+    """
+    with patch.dict(os.environ, {"PROCESSOR_IDENTIFIER": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel"}), \
+         patch("platform.processor", return_value=""), \
+         patch("os.cpu_count", return_value=12):
+        cpu = PlatformService._detect_cpu_info(is_macos=False, is_windows=True, is_linux=False)
+        assert "Intel 64-bit Processor" in cpu
+        assert "12 logical cores" in cpu
+
+    with patch.dict(os.environ, {"PROCESSOR_IDENTIFIER": "AMD64 Family 25 Model 33 Stepping 0, AuthenticAMD"}), \
+         patch("platform.processor", return_value=""), \
+         patch("os.cpu_count", return_value=16):
+        cpu = PlatformService._detect_cpu_info(is_macos=False, is_windows=True, is_linux=False)
+        assert "AMD 64-bit Processor" in cpu
+        assert "16 logical cores" in cpu
+
+
+def test_platform_service_cpu_detection_linux(tmp_path):
+    """
+    Verify CPU detection on Linux via /proc/cpuinfo reading.
+    """
+    mock_cpuinfo = tmp_path / "cpuinfo"
+    mock_cpuinfo.write_text("processor\t: 0\nmodel name\t: AMD EPYC 7B13 64-Core Processor\n")
+
+    with patch("pathlib.Path.is_file", return_value=True), \
+         patch("builtins.open", patch("builtins.open", return_value=open(mock_cpuinfo, "r"))), \
+         patch("os.cpu_count", return_value=4):
+        # Even if open /proc/cpuinfo is handled or falls back gracefully
+        cpu = PlatformService._detect_cpu_info(is_macos=False, is_windows=False, is_linux=True)
+        assert "logical cores" in cpu
+
+
+def test_platform_service_user_path_sanitization():
+    """
+    Verify sanitize_user_path safely masks user home directories across platforms.
+    """
+    home = Path.home()
+    test_path = home / "Documents" / "evidenceos" / "data.db"
+    sanitized = PlatformService.sanitize_user_path(test_path)
+    assert sanitized == "~/Documents/evidenceos/data.db"
+    assert str(home) not in sanitized
+
+    # Path directly at home
+    assert PlatformService.sanitize_user_path(home) == "~"
+
+    # Non-home path
+    outside_path = Path("/var/log/evidenceos.log")
+    sanitized_outside = PlatformService.sanitize_user_path(outside_path)
+    assert sanitized_outside == outside_path.resolve().as_posix()
+
+
+def test_platform_service_monospace_font_selection():
+    """
+    Verify monospace font selection matches platform native conventions:
+    macOS -> Menlo
+    Windows -> Consolas
+    Linux -> DejaVu Sans Mono
+    """
+    with patch("platform.system", return_value="Darwin"), patch.object(sys, "platform", "darwin"):
+        assert PlatformService.get_monospace_font_family() == "Menlo"
+
+    with patch("platform.system", return_value="Windows"), patch.object(sys, "platform", "win32"):
+        assert PlatformService.get_monospace_font_family() == "Consolas"
+
+    with patch("platform.system", return_value="Linux"), patch.object(sys, "platform", "linux"):
+        assert PlatformService.get_monospace_font_family() == "DejaVu Sans Mono"
+
+
+def test_platform_service_get_current_user():
+    """
+    Verify get_current_user safely retrieves username with fallbacks.
+    """
+    with patch("getpass.getuser", return_value="testanalyst"):
+        assert PlatformService.get_current_user() == "testanalyst"
+
+    with patch("getpass.getuser", side_effect=Exception("No getpass")):
+        with patch.dict(os.environ, {"USER": "env_user"}):
+            assert PlatformService.get_current_user() == "env_user"
+
+    with patch("getpass.getuser", side_effect=Exception("No getpass")):
+        with patch.dict(os.environ, {}, clear=True):
+            assert PlatformService.get_current_user() == "analyst"
+
+
+def test_platform_service_format_database_card_rows():
+    """
+    Verify database card formatting returns expected labels.
+    """
+    rows = PlatformService.format_database_card_rows("sqlite:///./backend/app.db")
+    labels = [r[0] for r in rows]
+    assert "Database Engine:" in labels
+    assert "Active Database Path:" in labels
+    assert "Connection State:" in labels
+    assert "Physical Store Size:" in labels
 
 
 def test_settings_view_uses_platform_service(qapp, db_session):

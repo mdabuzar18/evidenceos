@@ -7,6 +7,7 @@ import { DatasetsPage } from './pages/DatasetsPage';
 import { ModelsPage } from './pages/ModelsPage';
 import { InvestigationPage } from './pages/InvestigationPage';
 import { ExplainabilityPage } from './pages/ExplainabilityPage';
+import { DomainsPage } from './pages/DomainsPage';
 import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { api } from './services/api';
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
           'models',
           'investigation',
           'explainability',
+          'domains',
           'reports',
           'settings',
         ].includes(hash)
@@ -77,6 +79,8 @@ export const App: React.FC = () => {
         return <InvestigationPage />;
       case 'explainability':
         return <ExplainabilityPage />;
+      case 'domains':
+        return <DomainsPage />;
       case 'reports':
         return <ReportsPage />;
       case 'settings':

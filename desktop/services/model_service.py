@@ -23,6 +23,7 @@ from sklearn.metrics import (
 from app.core.config import settings
 from app.database.session import SessionLocal
 from app.models.entities import ModelVersion, ModelEvaluation, Dataset
+from app.datasets.processor import is_headerless_unsw_file, UNSW_NB15_CANONICAL_COLUMNS
 
 
 class ModelService:
@@ -34,7 +35,8 @@ class ModelService:
             close_session = True
         try:
             return db.query(ModelVersion).options(
-                joinedload(ModelVersion.evaluations)
+                joinedload(ModelVersion.evaluations),
+                joinedload(ModelVersion.dataset)
             ).order_by(ModelVersion.created_at.desc()).all()
         finally:
             if close_session:
@@ -48,7 +50,8 @@ class ModelService:
             close_session = True
         try:
             return db.query(ModelVersion).options(
-                joinedload(ModelVersion.evaluations)
+                joinedload(ModelVersion.evaluations),
+                joinedload(ModelVersion.dataset)
             ).filter(ModelVersion.id == model_id).first()
         finally:
             if close_session:
@@ -61,6 +64,8 @@ class ModelService:
         algorithm: str = "random_forest",
         n_estimators: int = 100,
         max_depth: Optional[int] = 12,
+        c_param: float = 1.0,
+        max_iter: int = 1000,
         test_size: float = 0.2,
         random_state: int = 42,
         db: Optional[Session] = None,
@@ -83,15 +88,52 @@ class ModelService:
                 raise FileNotFoundError(f"File missing for dataset: {dataset.file_path}")
 
             target_col = dataset.target_column
-            if not target_col:
-                raise ValueError(f"Dataset {dataset.name} has no designated target column.")
+            valid_target_candidates = ["Label", "label", "attack_cat", "attack_category", "class", "Class", "target"]
 
-            # Load dataset into pandas
-            df = pd.read_csv(dataset.file_path, skipinitialspace=True)
-            df.columns = [c.strip() for c in df.columns]
+            # Load dataset into pandas (checking for headerless UNSW-NB15 files)
+            if is_headerless_unsw_file(dataset.file_path):
+                df = pd.read_csv(dataset.file_path, names=UNSW_NB15_CANONICAL_COLUMNS, header=None, skipinitialspace=True, low_memory=False)
+                if not target_col or target_col not in df.columns or target_col in ("0.7", "2", ""):
+                    target_col = "attack_cat" if "attack_cat" in df.columns else "label"
+                    dataset.target_column = target_col
+                    dataset.columns_json = json.dumps(UNSW_NB15_CANONICAL_COLUMNS)
+                    db.commit()
+            else:
+                df = pd.read_csv(dataset.file_path, skipinitialspace=True)
+                df.columns = [c.strip() for c in df.columns]
+                
+                # Prioritize valid discrete intrusion label candidates over misconfigured continuous/feature columns
+                detected_cand = next((cand for cand in valid_target_candidates if cand in df.columns), None)
+                if detected_cand and (
+                    not target_col
+                    or target_col not in df.columns
+                    or target_col not in valid_target_candidates
+                    or (pd.api.types.is_numeric_dtype(df[target_col]) and df[target_col].nunique() > 20)
+                ):
+                    target_col = detected_cand
+                    dataset.target_column = target_col
+                    db.commit()
+                elif not target_col or target_col not in df.columns:
+                    for cand in valid_target_candidates:
+                        if cand in df.columns:
+                            target_col = cand
+                            dataset.target_column = target_col
+                            db.commit()
+                            break
 
-            if target_col not in df.columns:
-                raise ValueError(f"Target column '{target_col}' not present in CSV headers.")
+            if not target_col or target_col not in df.columns:
+                raise ValueError(f"Dataset {dataset.name} has no valid target column (checked '{target_col}').")
+
+            # For very large datasets (> 100,000 rows), stratified subsample up to 50,000 rows
+            # to guarantee fast background training and preserve UI responsiveness
+            total_rows_original = len(df)
+            if len(df) > 50000:
+                y_temp = df[target_col].astype(str).str.strip()
+                strat_sample = y_temp if len(np.unique(y_temp)) > 1 and np.min(np.bincount(pd.factorize(y_temp)[0])) >= 2 else None
+                try:
+                    df, _ = train_test_split(df, train_size=50000, random_state=random_state, stratify=strat_sample)
+                except Exception:
+                    df = df.sample(n=50000, random_state=random_state)
 
             # Drop constant or identifier-like text columns with extreme cardinality
             y_raw = df[target_col].astype(str).str.strip()
@@ -159,7 +201,8 @@ class ModelService:
                 scaler = StandardScaler()
                 X_train = scaler.fit_transform(X_train)
                 X_test = scaler.transform(X_test)
-                clf = LogisticRegression(max_iter=1000, random_state=random_state)
+                clf = LogisticRegression(C=c_param, max_iter=max_iter, random_state=random_state)
+                hyperparams = {"C": c_param, "max_iter": max_iter, "test_size": test_size}
                 preprocessor = {
                     "imputer": imputer,
                     "scaler": scaler,
@@ -174,6 +217,7 @@ class ModelService:
                     random_state=random_state,
                     n_jobs=-1
                 )
+                hyperparams = {"n_estimators": n_estimators, "max_depth": max_depth, "test_size": test_size}
                 preprocessor = {
                     "imputer": imputer,
                     "cat_encoders": cat_encoders,
@@ -204,18 +248,28 @@ class ModelService:
                     roc_auc_val = None
 
             # Confusion matrix
-            cm = confusion_matrix(y_test, y_pred).tolist()
-            report_dict = classification_report(y_test, y_pred, target_names=classes, output_dict=True, zero_division=0)
+            all_labels = list(range(len(classes)))
+            cm = confusion_matrix(y_test, y_pred, labels=all_labels).tolist()
+            report_dict = classification_report(y_test, y_pred, labels=all_labels, target_names=classes, output_dict=True, zero_division=0)
             
-            # Add metadata to report_dict for UI transparency
+            # Add metadata to report_dict for UI transparency and audit integrity
             report_dict["_metadata"] = {
+                "model_name": name,
+                "dataset_id": dataset.id,
+                "dataset_name": dataset.name,
+                "algorithm": algorithm,
+                "hyperparams": hyperparams,
                 "test_samples_count": len(y_test),
                 "train_samples_count": len(y_train),
-                "total_dataset_rows": len(df),
+                "total_dataset_rows": total_rows_original,
                 "duplicate_leakage_count": test_duplicate_count,
                 "roc_auc": roc_auc_val,
+                "is_synthetic": bool(dataset.is_synthetic),
+                "dataset_type": dataset.dataset_type or "unknown",
+                "sha256_hash": dataset.sha256_hash,
+                "dataset_provenance": json.loads(dataset.provenance_json or "{}"),
                 "is_small_sample": len(y_test) < 30,
-                "small_sample_warning": f"Small dataset size ({len(df)} rows). Held-out test split evaluated on {len(y_test)} samples." if len(y_test) < 30 else None
+                "small_sample_warning": f"Small dataset size ({total_rows_original} rows). Held-out test split evaluated on {len(y_test)} samples." if len(y_test) < 30 else None,
             }
 
             # False positive rate approximation
@@ -242,7 +296,7 @@ class ModelService:
                 feature_columns_json=json.dumps(feature_cols),
                 target_column=target_col,
                 target_classes_json=json.dumps(classes),
-                hyperparams_json=json.dumps({"n_estimators": n_estimators, "max_depth": max_depth, "test_size": test_size}),
+                hyperparams_json=json.dumps(hyperparams),
                 status="ready",
             )
             db.add(model_ver)
@@ -293,6 +347,16 @@ class ModelService:
         if hasattr(clf, "feature_importances_"):
             importances = clf.feature_importances_
             pairs = sorted(zip(features, importances), key=lambda x: x[1], reverse=True)
+            return [{"feature": feat, "importance": float(imp)} for feat, imp in pairs]
+        elif hasattr(clf, "coef_"):
+            coef = clf.coef_
+            if coef.ndim > 1:
+                coef_mag = np.mean(np.abs(coef), axis=0)
+            else:
+                coef_mag = np.abs(coef)
+            norm = float(np.sum(coef_mag)) if np.sum(coef_mag) > 0 else 1.0
+            norm_mag = coef_mag / norm
+            pairs = sorted(zip(features, norm_mag), key=lambda x: x[1], reverse=True)
             return [{"feature": feat, "importance": float(imp)} for feat, imp in pairs]
 
         return []

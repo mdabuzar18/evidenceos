@@ -27,10 +27,10 @@ def test_settings_view_ai_status_panel_and_no_prominent_form(qapp, db_session):
 
         # Verify AI status panel elements
         assert view.lbl_ai_badge is not None
-        assert "DETERMINISTIC LOCAL FALLBACK" in view.lbl_ai_badge.text()
-        assert "Local Deterministic" in view.lbl_active_provider.text()
-        assert "Heuristic Rule" in view.lbl_active_model.text()
-        assert "Enabled" in view.lbl_fallback_status.text()
+        assert "Gemini not configured" in view.lbl_ai_badge.text()
+        assert "Local deterministic investigation" in view.lbl_active_provider.text()
+        assert "no generative model" in view.lbl_active_model.text().lower()
+        assert "Available" in view.lbl_fallback_status.text()
         assert view.lbl_last_check.text() != ""
 
         # Verify Test Connection button without fabrication
@@ -38,8 +38,8 @@ def test_settings_view_ai_status_panel_and_no_prominent_form(qapp, db_session):
             view._on_test_ai()
             assert mock_info.called
             msg = mock_info.call_args[0][2]
-            assert "Local Deterministic Fallback Engine is OPERATIONAL" in msg
-            assert "Zero cloud dependencies" in msg
+            assert "Gemini is not configured" in msg
+            assert "did not contact an external provider" in msg
 
     finally:
         settings.GEMINI_API_KEY = orig_key

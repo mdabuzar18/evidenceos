@@ -32,7 +32,7 @@ def test_desktop_dataset_import_and_preview(db_session):
 def test_desktop_model_training_and_evaluation(db_session):
     datasets = DatasetService.list_datasets(db=db_session)
     assert len(datasets) > 0
-    ds = datasets[0]
+    ds = next((d for d in datasets if d.row_count >= 20 and ("cicids2017" in d.name.lower() or "synthetic" in d.name.lower())), datasets[0])
 
     model_ver, eval_obj = ModelService.train_model(
         dataset_id=ds.id,
@@ -94,7 +94,7 @@ def test_desktop_shap_explainability(db_session):
 def test_desktop_agent_investigation_and_findings(db_session):
     invs = AgentService.list_investigations(db=db_session)
     assert len(invs) > 0
-    inv = invs[0]
+    inv = next((i for i in invs if any(f.finding_type == "verified_conclusion" for f in i.findings)), invs[0])
 
     assert len(inv.evidence_records) > 0
     assert len(inv.findings) > 0
@@ -114,7 +114,7 @@ def test_desktop_agent_investigation_and_findings(db_session):
 def test_desktop_report_generation(db_session):
     invs = AgentService.list_investigations(db=db_session)
     assert len(invs) > 0
-    inv = invs[0]
+    inv = next((i for i in invs if any(f.finding_type == "verified_conclusion" for f in i.findings)), invs[0])
 
     rep = ReportService.generate_report(inv.id, analyst_name="Test Forensic Evaluator", db=db_session)
     assert rep is not None

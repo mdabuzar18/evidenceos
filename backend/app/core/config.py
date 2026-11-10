@@ -6,7 +6,12 @@ from pydantic import Field
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(
+            ".env",
+            "backend/.env",
+            os.path.join(os.path.dirname(__file__), "../../../.env"),
+            os.path.join(os.path.dirname(__file__), "../../.env"),
+        ),
         env_file_encoding="utf-8",
         extra="ignore"
     )
@@ -31,6 +36,18 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
     USE_LOCAL_FALLBACK: bool = True
+
+    # ScamAdviser Domain Reputation Intelligence
+    SCAMADVISER_API_KEY: str = ""
+    SCAMADVISER_BASE_URL: str = "https://api.scamadviser.cloud/v2"
+    SCAMADVISER_TIMEOUT_SEC: float = 12.0
+    SCAMADVISER_CACHE_TTL_HOURS: int = 24
+
+    # Google Safe Browsing API v5
+    GOOGLE_SAFE_BROWSING_API_KEY: str = ""
+    GOOGLE_SAFE_BROWSING_BASE_URL: str = "https://safebrowsing.googleapis.com/v5"
+    GOOGLE_SAFE_BROWSING_TIMEOUT_SEC: float = 10.0
+    GOOGLE_SAFE_BROWSING_CACHE_TTL_HOURS: int = 24
 
     # CORS
     CORS_ORIGINS: List[str] = [
