@@ -15,6 +15,7 @@ from app.database.session import SessionLocal
 from app.models.entities import (
     Alert, Investigation, ExplanationReviewRecord, IncidentReport,
     InvestigationRun, AgentRunExecution, InvestigationExecutionEvent,
+    EvidenceLedgerEntry, HypothesisRecord,
 )
 from desktop.services.agent_service import AgentService
 from desktop.services.dataset_service import DatasetService
@@ -43,6 +44,7 @@ class InvestigationView(QWidget):
     Plus collapsible Technical Execution Trace for deep agent telemetry.
     """
     execution_event = Signal(object)
+    enrich_ioc = Signal(str, str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -94,7 +96,7 @@ class InvestigationView(QWidget):
         self.lbl_case_summary = QLabel("Choose an event from Alerts to view or begin an investigation.")
         self.lbl_case_summary.setWordWrap(True)
         self.lbl_case_summary.setMaximumWidth(420)
-        self.lbl_case_summary.setStyleSheet("color: #e2e8f0; font-size: 11px;")
+        self.lbl_case_summary.setStyleSheet("font-size: 11px;")
         v_case_meta.addWidget(self.lbl_case_id)
         v_case_meta.addWidget(self.lbl_case_summary)
         r1.addLayout(v_case_meta)
@@ -180,7 +182,8 @@ class InvestigationView(QWidget):
         # -------------------------------------------------------------
         # B. Investigation Studio (Zone 2: 3-Column Responsive Workspace)
         # -------------------------------------------------------------
-        studio_zone = QSplitter(Qt.Horizontal)
+        self.studio_zone = QSplitter(Qt.Horizontal)
+        studio_zone = self.studio_zone
         studio_zone.setHandleWidth(6)
         studio_zone.setStyleSheet("QSplitter::handle { background: #1a2333; } QSplitter::handle:hover { background: #38bdf8; }")
 
@@ -199,9 +202,8 @@ class InvestigationView(QWidget):
         mono_font = PlatformService.get_monospace_font_family()
 
         # Structured forensic network tuple card
-        fp_card = QFrame()
-        fp_card.setStyleSheet("background: #080c12; border: 1px solid #1e293b; border-radius: 4px; padding: 6px;")
-        fp_card_layout = QVBoxLayout(fp_card)
+        self.fp_card = GlassEvidenceCard(material="subsurface", radius=6)
+        fp_card_layout = QVBoxLayout(self.fp_card)
         fp_card_layout.setContentsMargins(6, 6, 6, 6)
         fp_card_layout.setSpacing(4)
 
@@ -215,7 +217,6 @@ class InvestigationView(QWidget):
 
         self.lbl_meta_5tuple = QLabel("5-Tuple: —")
         self.lbl_meta_5tuple.setWordWrap(True)
-        self.lbl_meta_5tuple.setStyleSheet(f"font-family: {mono_font}; font-size: 9px; color: #e2e8f0; background: #0c121d; padding: 3px 5px; border-radius: 3px; border: 1px solid #222c3a;")
         fp_card_layout.addWidget(self.lbl_meta_5tuple)
 
         self.lbl_fp_src = QLabel("Src: —")
@@ -230,26 +231,29 @@ class InvestigationView(QWidget):
         self.lbl_fp_proto.setStyleSheet(f"font-family: {mono_font}; font-size: 9px; color: #94a3b8;")
         fp_card_layout.addWidget(self.lbl_fp_proto)
 
-        fp_layout.addWidget(fp_card)
+        fp_layout.addWidget(self.fp_card)
 
         self.lbl_meta_pred = QLabel("Detection Classification: —")
         self.lbl_meta_pred.setWordWrap(True)
-        self.lbl_meta_pred.setStyleSheet(f"font-family: {mono_font}; font-size: 9px; color: #38bdf8; background: #0c1a29; padding: 4px 6px; border-radius: 3px; border: 1px solid #1e3a5f; font-weight: bold;")
         fp_layout.addWidget(self.lbl_meta_pred)
 
         self.lbl_meta_gt = QLabel("Dataset Label: Not available")
         self.lbl_meta_gt.setWordWrap(True)
-        self.lbl_meta_gt.setStyleSheet(f"font-family: {mono_font}; font-size: 9px; color: #10b981; background: #0c2017; padding: 4px 6px; border-radius: 3px; border: 1px solid #065f46; font-weight: bold;")
         fp_layout.addWidget(self.lbl_meta_gt)
 
         self.lbl_meta_rounds = QLabel("Workflow: not run")
         self.lbl_meta_rounds.setWordWrap(True)
-        self.lbl_meta_rounds.setStyleSheet(f"font-family: {mono_font}; font-size: 9px; color: #8492a6; background: #0a0d10; padding: 4px 6px; border-radius: 3px; border: 1px solid #222c3a;")
         fp_layout.addWidget(self.lbl_meta_rounds)
 
         # Animated Connection Route Instrument
         self.path_instrument = NetworkConnectionPath()
         fp_layout.addWidget(self.path_instrument)
+
+        self.btn_enrich_ioc = QPushButton("Enrich in Threat Intel ↗")
+        self.btn_enrich_ioc.setObjectName("secondaryButton")
+        self.btn_enrich_ioc.setToolTip("Enrich investigation endpoints in Threat Intelligence workbench")
+        self.btn_enrich_ioc.clicked.connect(self._on_enrich_threat_iocs)
+        fp_layout.addWidget(self.btn_enrich_ioc)
         fp_layout.addStretch(1)
 
         # Column 2: Investigation Studio Canvas (Center Stage)
@@ -288,9 +292,9 @@ class InvestigationView(QWidget):
         qh.setSectionResizeMode(1, QHeaderView.Interactive)
         qh.setSectionResizeMode(2, QHeaderView.Interactive)
         qh.setSectionResizeMode(3, QHeaderView.Stretch)
-        self.table_questions.setColumnWidth(0, 55)
-        self.table_questions.setColumnWidth(1, 35)
-        self.table_questions.setColumnWidth(2, 50)
+        self.table_questions.setColumnWidth(0, 60)
+        self.table_questions.setColumnWidth(1, 45)
+        self.table_questions.setColumnWidth(2, 65)
         self.table_questions.verticalHeader().setDefaultSectionSize(20)
         self.table_questions.verticalHeader().setVisible(False)
         self.table_questions.setFixedHeight(80)
@@ -299,7 +303,7 @@ class InvestigationView(QWidget):
         # Column 3: Competing Hypotheses Board
         col_hypo = GlassInspectorPanel()
         self.stage2_card = col_hypo  # Backwards compatibility alias
-        col_hypo.setMinimumWidth(160)
+        col_hypo.setMinimumWidth(200)
         col_hypo.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Expanding)
         hypo_layout = QVBoxLayout(col_hypo)
         hypo_layout.setContentsMargins(8, 8, 8, 8)
@@ -320,9 +324,9 @@ class InvestigationView(QWidget):
         cm_l.setContentsMargins(6, 6, 6, 6)
         cm_l.setSpacing(4)
         h1_head = QHBoxLayout()
-        lbl_cm_head = QLabel("H1 · MALICIOUS INTRUSION")
+        lbl_cm_head = QLabel("H1 · MALICIOUS")
         lbl_cm_head.setObjectName("sectionEyebrow")
-        self.lbl_cm_status = GlassBadge("STATUS: UNRESOLVED", category="hypothesis", variant="unresolved")
+        self.lbl_cm_status = GlassBadge("NOT EVALUATED", category="hypothesis", variant="unresolved")
         h1_head.addWidget(lbl_cm_head)
         h1_head.addStretch(1)
         h1_head.addWidget(self.lbl_cm_status)
@@ -330,11 +334,11 @@ class InvestigationView(QWidget):
 
         self.lbl_cm_stmt = QLabel("No persisted hypothesis.")
         self.lbl_cm_stmt.setWordWrap(True)
-        self.lbl_cm_stmt.setStyleSheet("color: #e2e8f0; font-size: 9px;")
+        self.lbl_cm_stmt.setStyleSheet("font-size: 9px;")
         self.link_cm = HypothesisEvidenceLinks()
         self.lbl_cm_eval = QLabel("No evaluation available.")
         self.lbl_cm_eval.setWordWrap(True)
-        self.lbl_cm_eval.setStyleSheet("color: #8492a6; font-size: 9px;")
+        self.lbl_cm_eval.setStyleSheet("font-size: 9px;")
         cm_l.addWidget(self.lbl_cm_stmt)
         cm_l.addWidget(self.link_cm)
         cm_l.addWidget(self.lbl_cm_eval)
@@ -348,7 +352,7 @@ class InvestigationView(QWidget):
         h2_head = QHBoxLayout()
         lbl_cb_head = QLabel("H2 · BENIGN SURGE")
         lbl_cb_head.setObjectName("sectionEyebrow")
-        self.lbl_cb_status = GlassBadge("STATUS: UNRESOLVED", category="hypothesis", variant="unresolved")
+        self.lbl_cb_status = GlassBadge("NOT EVALUATED", category="hypothesis", variant="unresolved")
         h2_head.addWidget(lbl_cb_head)
         h2_head.addStretch(1)
         h2_head.addWidget(self.lbl_cb_status)
@@ -356,11 +360,11 @@ class InvestigationView(QWidget):
 
         self.lbl_cb_stmt = QLabel("No persisted hypothesis.")
         self.lbl_cb_stmt.setWordWrap(True)
-        self.lbl_cb_stmt.setStyleSheet("color: #e2e8f0; font-size: 9px;")
+        self.lbl_cb_stmt.setStyleSheet("font-size: 9px;")
         self.link_cb = HypothesisEvidenceLinks()
         self.lbl_cb_eval = QLabel("No evaluation available.")
         self.lbl_cb_eval.setWordWrap(True)
-        self.lbl_cb_eval.setStyleSheet("color: #8492a6; font-size: 9px;")
+        self.lbl_cb_eval.setStyleSheet("font-size: 9px;")
         cb_l.addWidget(self.lbl_cb_stmt)
         cb_l.addWidget(self.link_cb)
         cb_l.addWidget(self.lbl_cb_eval)
@@ -374,7 +378,7 @@ class InvestigationView(QWidget):
         h3_head = QHBoxLayout()
         lbl_cc_head = QLabel("H3 · CONFIG ANOMALY")
         lbl_cc_head.setObjectName("sectionEyebrow")
-        self.lbl_cc_status = GlassBadge("STATUS: UNRESOLVED", category="hypothesis", variant="unresolved")
+        self.lbl_cc_status = GlassBadge("NOT EVALUATED", category="hypothesis", variant="unresolved")
         h3_head.addWidget(lbl_cc_head)
         h3_head.addStretch(1)
         h3_head.addWidget(self.lbl_cc_status)
@@ -382,11 +386,11 @@ class InvestigationView(QWidget):
 
         self.lbl_cc_stmt = QLabel("No persisted hypothesis.")
         self.lbl_cc_stmt.setWordWrap(True)
-        self.lbl_cc_stmt.setStyleSheet("color: #e2e8f0; font-size: 9px;")
+        self.lbl_cc_stmt.setStyleSheet("font-size: 9px;")
         self.link_cc = HypothesisEvidenceLinks()
         self.lbl_cc_eval = QLabel("No evaluation available.")
         self.lbl_cc_eval.setWordWrap(True)
-        self.lbl_cc_eval.setStyleSheet("color: #8492a6; font-size: 9px;")
+        self.lbl_cc_eval.setStyleSheet("font-size: 9px;")
         cc_l.addWidget(self.lbl_cc_stmt)
         cc_l.addWidget(self.link_cc)
         cc_l.addWidget(self.lbl_cc_eval)
@@ -426,7 +430,7 @@ class InvestigationView(QWidget):
         studio_zone.setStretchFactor(0, 2)
         studio_zone.setStretchFactor(1, 5)
         studio_zone.setStretchFactor(2, 3)
-        studio_zone.setSizes([260, 560, 340])
+        studio_zone.setSizes([205, 405, 340])
 
         main_layout.addWidget(studio_zone)
 
@@ -486,16 +490,14 @@ class InvestigationView(QWidget):
         self.txt_payload = QTextEdit()
         self.txt_payload.setReadOnly(True)
         self.txt_payload.setFixedHeight(90)
-        self.txt_payload.setStyleSheet("font-family: monospace; font-size: 9px; background: #070a0d; color: #e2e8f0; border: 1px solid #222c3a; border-radius: 3px;")
         pl_layout.addWidget(self.txt_payload)
         self.payload_container.setVisible(False)
         bot_layout.addWidget(self.payload_container)
 
         # Dual Attribution & Summary Box
-        dual_box = QFrame()
-        dual_box.setStyleSheet("background: #0a0d10; border: 1px solid #222c3a; border-radius: 4px; padding: 6px;")
+        dual_box = GlassInspectorPanel(material="subsurface", radius=6)
         db_layout = QVBoxLayout(dual_box)
-        db_layout.setContentsMargins(4, 4, 4, 4)
+        db_layout.setContentsMargins(6, 6, 6, 6)
         db_layout.setSpacing(4)
 
         lbl_shap_head = QLabel("Model Attribution:")
@@ -503,7 +505,7 @@ class InvestigationView(QWidget):
         db_layout.addWidget(lbl_shap_head)
 
         self.lbl_shap_text = QLabel("No model attribution is recorded for this investigation.")
-        self.lbl_shap_text.setStyleSheet("color: #e2e8f0; font-size: 10px; font-family: monospace;")
+        self.lbl_shap_text.setStyleSheet("font-size: 10px; font-family: monospace;")
         db_layout.addWidget(self.lbl_shap_text)
 
         lbl_genai_head = QLabel("Investigation Summary (legacy deterministic workflow):")
@@ -512,17 +514,17 @@ class InvestigationView(QWidget):
 
         self.lbl_genai_text = QLabel("No investigation summary is available.")
         self.lbl_genai_text.setWordWrap(True)
-        self.lbl_genai_text.setStyleSheet("color: #e2e8f0; font-size: 10px;")
+        self.lbl_genai_text.setStyleSheet("font-size: 10px;")
         db_layout.addWidget(self.lbl_genai_text)
 
         self.lbl_model_prediction = QLabel("Model prediction: not separately recorded.")
         self.lbl_model_prediction.setWordWrap(True)
-        self.lbl_model_prediction.setStyleSheet("color: #8492a6; font-size: 10px;")
+        self.lbl_model_prediction.setStyleSheet("font-size: 10px;")
         db_layout.addWidget(self.lbl_model_prediction)
 
         self.lbl_limitations = QLabel("Limitations: no report limitations are recorded.")
         self.lbl_limitations.setWordWrap(True)
-        self.lbl_limitations.setStyleSheet("color: #8492a6; font-size: 10px;")
+        self.lbl_limitations.setStyleSheet("font-size: 10px;")
         bot_layout.addWidget(self.lbl_limitations)
 
         bot_layout.addWidget(dual_box)
@@ -533,8 +535,7 @@ class InvestigationView(QWidget):
         bot_layout.addWidget(self.lbl_reviewer_notes)
 
         # Human Analyst Decision Controls (With Mandatory Confirmation)
-        decision_box = QFrame()
-        decision_box.setStyleSheet("background: #0f141c; border: 1px solid #222c3a; border-radius: 4px; padding: 6px 10px;")
+        decision_box = GlassInspectorPanel(material="subsurface", radius=6)
         dec_layout = QVBoxLayout(decision_box)
         dec_layout.setContentsMargins(6, 4, 6, 4)
         dec_layout.setSpacing(8)
@@ -562,6 +563,44 @@ class InvestigationView(QWidget):
         btn_unres.clicked.connect(lambda: self._set_human_verdict("unresolved"))
         decision_actions.addWidget(btn_unres)
         dec_layout.addLayout(decision_actions)
+
+        extra_actions = QHBoxLayout()
+        extra_actions.setSpacing(8)
+        self.btn_override_hypo = QPushButton("⚖  Override Hypothesis")
+        self.btn_override_hypo.setObjectName("quietAction")
+        self.btn_override_hypo.setToolTip("Analyst-in-the-loop: manually adjudicate H1/H2/H3 with signed justification")
+        self.btn_override_hypo.clicked.connect(self._override_hypothesis)
+        extra_actions.addWidget(self.btn_override_hypo)
+
+        self.btn_export_attack = QPushButton("🛡  Export ATT&CK Layer")
+        self.btn_export_attack.setObjectName("quietAction")
+        self.btn_export_attack.setToolTip("Export MITRE ATT&CK Navigator v4.5 JSON layer for correlated campaigns")
+        self.btn_export_attack.clicked.connect(self._export_attack_layer)
+        extra_actions.addWidget(self.btn_export_attack)
+
+        self.btn_add_note = QPushButton("📝  Add Case Note")
+        self.btn_add_note.setObjectName("quietAction")
+        self.btn_add_note.setToolTip("Attach a timestamped analyst note to this investigation dossier")
+        self.btn_add_note.clicked.connect(self._add_case_note)
+        extra_actions.addWidget(self.btn_add_note)
+        extra_actions.addStretch(1)
+        dec_layout.addLayout(extra_actions)
+
+        intel_actions = QHBoxLayout()
+        intel_actions.setSpacing(8)
+        self.btn_run_debate = QPushButton("⚔  Red/Blue Debate")
+        self.btn_run_debate.setObjectName("quietAction")
+        self.btn_run_debate.setToolTip("Run Bayesian Red-Team vs Blue-Team adversarial debate over case evidence")
+        self.btn_run_debate.clicked.connect(self._run_red_blue_debate)
+        intel_actions.addWidget(self.btn_run_debate)
+
+        self.btn_synth_rules = QPushButton("📜  Synthesize Rules")
+        self.btn_synth_rules.setObjectName("quietAction")
+        self.btn_synth_rules.setToolTip("Compile Sigma YAML, Suricata signature, and SOAR containment playbook")
+        self.btn_synth_rules.clicked.connect(self._synthesize_detection_rules)
+        intel_actions.addWidget(self.btn_synth_rules)
+        intel_actions.addStretch(1)
+        dec_layout.addLayout(intel_actions)
 
         self.lbl_review_history = QLabel("No analyst decisions recorded.")
         self.lbl_review_history.setTextFormat(Qt.PlainText)
@@ -619,6 +658,39 @@ class InvestigationView(QWidget):
 
         scroll.setWidget(container)
         root_layout.addWidget(scroll)
+        self.update_theme()
+
+    def update_theme(self):
+        from desktop.theme import MATERIALS
+        mono_font = PlatformService.get_monospace_font_family()
+        self.lbl_meta_5tuple.setStyleSheet(
+            f"font-family: {mono_font}; font-size: 9px; color: {MATERIALS.text_primary}; "
+            f"background: {MATERIALS.canvas}; padding: 3px 5px; border-radius: 3px; border: 1px solid {MATERIALS.edge_border};"
+        )
+        self.lbl_meta_pred.setStyleSheet(
+            f"font-family: {mono_font}; font-size: 9px; color: {MATERIALS.accent}; "
+            f"background: {MATERIALS.subsurface}; padding: 4px 6px; border-radius: 3px; border: 1px solid {MATERIALS.edge_border}; font-weight: bold;"
+        )
+        self.lbl_meta_gt.setStyleSheet(
+            f"font-family: {mono_font}; font-size: 9px; color: {MATERIALS.hypothesis_supported}; "
+            f"background: {MATERIALS.hypothesis_supported_bg}; padding: 4px 6px; border-radius: 3px; border: 1px solid {MATERIALS.hypothesis_supported_border}; font-weight: bold;"
+        )
+        self.lbl_meta_rounds.setStyleSheet(
+            f"font-family: {mono_font}; font-size: 9px; color: {MATERIALS.text_secondary}; "
+            f"background: {MATERIALS.subsurface}; padding: 4px 6px; border-radius: 3px; border: 1px solid {MATERIALS.edge_border};"
+        )
+        if hasattr(self, "studio_zone"):
+            self.studio_zone.setStyleSheet(
+                f"QSplitter::handle {{ background: {MATERIALS.edge_border}; }} QSplitter::handle:hover {{ background: {MATERIALS.accent}; }}"
+            )
+        if hasattr(self, "canvas"):
+            self.canvas.update()
+        if hasattr(self, "link_cm"):
+            self.link_cm.update()
+        if hasattr(self, "link_cb"):
+            self.link_cb.update()
+        if hasattr(self, "link_cc"):
+            self.link_cc.update()
 
     def _toggle_payload_view(self):
         self._raw_payload_expanded = not self._raw_payload_expanded
@@ -980,9 +1052,9 @@ class InvestigationView(QWidget):
             )
             for table in (self.table_questions, self.table_evidence, self.table_hypotheses, self.table_findings, self.table_agents):
                 table.setRowCount(0)
-            self.lbl_cm_status.set_status("STATUS: NOT EVALUATED", category="hypothesis", variant="unresolved")
-            self.lbl_cb_status.set_status("STATUS: NOT EVALUATED", category="hypothesis", variant="unresolved")
-            self.lbl_cc_status.set_status("STATUS: NOT EVALUATED", category="hypothesis", variant="unresolved")
+            self.lbl_cm_status.set_status("NOT EVALUATED", category="hypothesis", variant="unresolved")
+            self.lbl_cb_status.set_status("NOT EVALUATED", category="hypothesis", variant="unresolved")
+            self.lbl_cc_status.set_status("NOT EVALUATED", category="hypothesis", variant="unresolved")
             self.lbl_cm_stmt.setText("No persisted hypothesis.")
             self.lbl_cb_stmt.setText("No persisted hypothesis.")
             self.lbl_cc_stmt.setText("No persisted hypothesis.")
@@ -1063,9 +1135,9 @@ class InvestigationView(QWidget):
         self.table_agents.setRowCount(0)
         for label in (self.lbl_cm_stmt, self.lbl_cb_stmt, self.lbl_cc_stmt):
             label.setText("No persisted hypothesis.")
-        self.lbl_cm_status.set_status("STATUS: NOT EVALUATED", category="hypothesis", variant="unresolved")
-        self.lbl_cb_status.set_status("STATUS: NOT EVALUATED", category="hypothesis", variant="unresolved")
-        self.lbl_cc_status.set_status("STATUS: NOT EVALUATED", category="hypothesis", variant="unresolved")
+        self.lbl_cm_status.set_status("NOT EVALUATED", category="hypothesis", variant="unresolved")
+        self.lbl_cb_status.set_status("NOT EVALUATED", category="hypothesis", variant="unresolved")
+        self.lbl_cc_status.set_status("NOT EVALUATED", category="hypothesis", variant="unresolved")
         for link in (self.link_cm, self.link_cb, self.link_cc):
             link.set_evidence([], [])
         for label in (self.lbl_cm_eval, self.lbl_cb_eval, self.lbl_cc_eval):
@@ -1267,7 +1339,7 @@ class InvestigationView(QWidget):
 
         # 3. Hypotheses Table & 3 Dedicated Cards
         for label in (self.lbl_cm_status, self.lbl_cb_status, self.lbl_cc_status):
-            label.setText("STATUS: UNRESOLVED")
+            label.set_status("UNRESOLVED", category="hypothesis", variant="unresolved")
         for label in (self.lbl_cm_stmt, self.lbl_cb_stmt, self.lbl_cc_stmt):
             label.setText("No persisted hypothesis in this category.")
         for label in (self.lbl_cm_eval, self.lbl_cb_eval, self.lbl_cc_eval):
@@ -1307,17 +1379,17 @@ class InvestigationView(QWidget):
             # Update dedicated cards with independent hypothesis evaluation badges
             var = "supported" if h.status == "SUPPORTED" else ("refuted" if h.status == "REFUTED" else "unresolved")
             if h.category == "malicious":
-                self.lbl_cm_status.set_status(f"H1: {h.status}", category="hypothesis", variant=var)
+                self.lbl_cm_status.set_status(h.status, category="hypothesis", variant=var)
                 self.lbl_cm_stmt.setText(h.statement)
                 self.link_cm.set_evidence(self._parse_evidence_uids(h.supporting_evidence_uids_json), self._parse_evidence_uids(h.contradicting_evidence_uids_json))
                 self.lbl_cm_eval.setText(h.evaluation_explanation or "No evaluation explanation recorded.")
             elif h.category == "benign":
-                self.lbl_cb_status.set_status(f"H2: {h.status}", category="hypothesis", variant=var)
+                self.lbl_cb_status.set_status(h.status, category="hypothesis", variant=var)
                 self.lbl_cb_stmt.setText(h.statement)
                 self.link_cb.set_evidence(self._parse_evidence_uids(h.supporting_evidence_uids_json), self._parse_evidence_uids(h.contradicting_evidence_uids_json))
                 self.lbl_cb_eval.setText(h.evaluation_explanation or "No evaluation explanation recorded.")
             elif h.category == "configuration":
-                self.lbl_cc_status.set_status(f"H3: {h.status}", category="hypothesis", variant=var)
+                self.lbl_cc_status.set_status(h.status, category="hypothesis", variant=var)
                 self.lbl_cc_stmt.setText(h.statement)
                 self.link_cc.set_evidence(self._parse_evidence_uids(h.supporting_evidence_uids_json), self._parse_evidence_uids(h.contradicting_evidence_uids_json))
                 self.lbl_cc_eval.setText(h.evaluation_explanation or "No evaluation explanation recorded.")
@@ -1473,6 +1545,139 @@ class InvestigationView(QWidget):
                     f"• Citations: {uids}"
                 )
 
+    def _add_case_note(self):
+        if not self.selected_inv_id:
+            QMessageBox.information(self, "No Case Selected", "Select or run an investigation before adding a case note.")
+            return
+        from PySide6.QtWidgets import QInputDialog
+        from datetime import datetime, timezone
+        note, ok = QInputDialog.getMultiLineText(
+            self, "Add Persistent Analyst Case Note", "Enter forensic observation / chain-of-custody note:"
+        )
+        if not ok or not note.strip():
+            return
+        db = SessionLocal()
+        try:
+            inv = db.query(Investigation).filter(Investigation.id == self.selected_inv_id).first()
+            if not inv:
+                return
+            ts = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+            entry = f"[ANALYST NOTE · {ts}] {note.strip()}"
+            inv.summary = f"{inv.summary}\n{entry}".strip() if inv.summary else entry
+            db.commit()
+            self._load_case_details(self.selected_inv_id)
+            QMessageBox.information(self, "Case Note Saved", "Analyst note persisted to investigation dossier.")
+        finally:
+            db.close()
+
+    def _run_red_blue_debate(self):
+        if not self.selected_inv_id:
+            QMessageBox.information(self, "No Case Selected", "Select or run an investigation before running Red/Blue Debate.")
+            return
+        from app.investigation.debate import AdversarialDebateEngine
+        db = SessionLocal()
+        try:
+            inv = db.query(Investigation).filter(Investigation.id == self.selected_inv_id).first()
+            if not inv or not inv.alert:
+                QMessageBox.information(self, "Unavailable", "Investigation alert record not found.")
+                return
+            ev_records = db.query(EvidenceLedgerEntry).filter(EvidenceLedgerEntry.investigation_id == inv.id).all()
+            res = AdversarialDebateEngine.run_debate(inv.alert, ev_records, rounds=3)
+            fp = res["final_posteriors"]
+            lines = [
+                f"<b>Adjudicated Winner:</b> {res['adjudicated_winner']} (Margin: {res['confidence_margin']})",
+                f"<b>Final Bayesian Posteriors:</b> H1={fp['H1_malicious']:.1%} · H2={fp['H2_benign_surge']:.1%} · H3={fp['H3_config_anomaly']:.1%}<br/>",
+            ]
+            for tr in res["transcript"]:
+                lines.append(
+                    f"<b>Round {tr['round']}:</b><br/>"
+                    f"• <i>Red Team:</i> {tr['red_team_argument']}<br/>"
+                    f"• <i>Blue Team:</i> {tr['blue_team_rebuttal']}"
+                )
+            QMessageBox.information(self, "Bayesian Red/Blue Agent Debate", "<br/>".join(lines))
+        finally:
+            db.close()
+
+    def _synthesize_detection_rules(self):
+        if not self.selected_inv_id and not self.selected_alert_id:
+            QMessageBox.information(self, "No Event Selected", "Select an event or investigation to synthesize detection rules.")
+            return
+        from app.investigation.rule_synthesizer import DetectionRuleSynthesizer
+        db = SessionLocal()
+        try:
+            alert = None
+            if self.selected_inv_id:
+                inv = db.query(Investigation).filter(Investigation.id == self.selected_inv_id).first()
+                alert = inv.alert if inv else None
+            if not alert and self.selected_alert_id:
+                alert = db.query(Alert).filter(Alert.id == self.selected_alert_id).first()
+            if not alert:
+                return
+            res = DetectionRuleSynthesizer.synthesize(alert)
+            QMessageBox.information(
+                self,
+                "Synthesized Sigma / Suricata / SOAR Playbook",
+                f"<b>Suricata IDS Signature:</b><br/><code>{res['suricata_rule']}</code><br/><br/>"
+                f"<b>Sigma YAML:</b><br/><pre>{res['sigma_yaml']}</pre>"
+                f"<b>SOAR Playbook Steps:</b><br/>" + "<br/>".join(res["soar_playbook"]["steps"])
+            )
+        finally:
+            db.close()
+
+    def _override_hypothesis(self):
+        if not self.selected_inv_id:
+            QMessageBox.information(self, "No Case Selected", "Select or run an investigation before overriding a hypothesis.")
+            return
+        from PySide6.QtWidgets import QInputDialog
+        db = SessionLocal()
+        try:
+            hyps = db.query(HypothesisRecord).filter(HypothesisRecord.investigation_id == self.selected_inv_id).all()
+            if not hyps:
+                QMessageBox.information(self, "No Hypotheses", "No persisted hypotheses found for this investigation.")
+                return
+            labels = [f"{h.category.upper()} — {h.statement[:48]} ({h.status})" for h in hyps]
+            choice, ok1 = QInputDialog.getItem(self, "Analyst Hypothesis Override (1/3)", "Select Hypothesis:", labels, 0, False)
+            if not ok1:
+                return
+            target_h = hyps[labels.index(choice)]
+            new_status, ok2 = QInputDialog.getItem(
+                self, "Analyst Hypothesis Override (2/3)", "Set Adjudication Status:", ["SUPPORTED", "REFUTED", "UNRESOLVED"], 0, False
+            )
+            if not ok2:
+                return
+            note, ok3 = QInputDialog.getText(self, "Analyst Hypothesis Override (3/3)", "Signed Justification Note:")
+            if not ok3:
+                return
+            target_h.status = new_status
+            if note.strip():
+                target_h.rationale = f"[ANALYST OVERRIDE] {note.strip()} | {target_h.rationale or ''}".strip(" |")
+            db.commit()
+            self._load_case_details(self.selected_inv_id)
+            QMessageBox.information(self, "Hypothesis Updated", f"{target_h.category.upper()} set to {new_status.upper()}.")
+        finally:
+            db.close()
+
+    def _export_attack_layer(self):
+        from PySide6.QtWidgets import QFileDialog
+        from app.investigation.campaign import CampaignCorrelator
+        db = SessionLocal()
+        try:
+            alerts = db.query(Alert).order_by(Alert.timestamp.desc()).limit(200).all()
+            campaigns = CampaignCorrelator.correlate_alerts(alerts)
+            layer = CampaignCorrelator.export_attack_navigator_layer(campaigns)
+            dest, _ = QFileDialog.getSaveFileName(
+                self, "Export MITRE ATT&CK Navigator Layer", "evidenceos_attack_layer.json", "JSON Files (*.json)"
+            )
+            if not dest:
+                return
+            with open(dest, "w", encoding="utf-8") as f:
+                json.dump(layer, f, indent=2)
+            QMessageBox.information(
+                self, "ATT&CK Layer Exported", f"Exported {len(layer['techniques'])} MITRE ATT&CK technique(s) to:\n{dest}"
+            )
+        finally:
+            db.close()
+
     def _set_human_verdict(self, verdict: str):
         if not self.selected_inv_id:
             return
@@ -1520,6 +1725,23 @@ class InvestigationView(QWidget):
                     "Decision Registered",
                     f"Investigation marked as '{verdict_display}' by analyst."
                 )
+        finally:
+            db.close()
+
+    def _on_enrich_threat_iocs(self):
+        alert = None
+        db = SessionLocal()
+        try:
+            if self.selected_alert_id:
+                alert = db.query(Alert).filter(Alert.id == self.selected_alert_id).first()
+            elif self.selected_inv_id:
+                inv = db.query(Investigation).filter(Investigation.id == self.selected_inv_id).first()
+                if inv and inv.alert:
+                    alert = inv.alert
+            if alert:
+                target = alert.dst_ip or alert.src_ip
+                if target and target != "—":
+                    self.enrich_ioc.emit(target, self.selected_inv_id or "")
         finally:
             db.close()
 

@@ -382,3 +382,112 @@ class EvaluationService:
         finally:
             if close_session:
                 db.close()
+
+    @staticmethod
+    def run_cross_dataset_benchmark(
+        train_dataset_id: str,
+        test_dataset_id: str,
+        db: Optional[Session] = None,
+    ) -> Dict[str, Any]:
+        """
+        Trains a binary anomaly classifier (BENIGN vs MALICIOUS) on train_dataset
+        and evaluates out-of-distribution generalization on test_dataset using aligned numeric features.
+        """
+        import pandas as pd
+        from sklearn.ensemble import RandomForestClassifier
+        from sklearn.metrics import accuracy_score, f1_score
+        from sklearn.preprocessing import StandardScaler
+
+        close_session = False
+        if db is None:
+            db = SessionLocal()
+            close_session = True
+        try:
+            ds_train = db.query(Dataset).filter(Dataset.id == train_dataset_id).first()
+            ds_test = db.query(Dataset).filter(Dataset.id == test_dataset_id).first()
+            if not ds_train or not ds_test:
+                raise ValueError("Both source and target datasets must exist.")
+            if not os.path.isfile(ds_train.file_path) or not os.path.isfile(ds_test.file_path):
+                raise FileNotFoundError("Dataset CSV file missing on disk.")
+
+            df_tr = pd.read_csv(ds_train.file_path).head(2000)
+            df_te = pd.read_csv(ds_test.file_path).head(2000)
+
+            def _norm(df: pd.DataFrame):
+                df = df.copy()
+                df.columns = [str(c).strip().lower().replace(" ", "_") for c in df.columns]
+                return df
+
+            df_tr = _norm(df_tr)
+            df_te = _norm(df_te)
+
+            tgt_tr = (ds_train.target_column or "label").strip().lower().replace(" ", "_")
+            tgt_te = (ds_test.target_column or "label").strip().lower().replace(" ", "_")
+            if tgt_tr not in df_tr.columns or tgt_te not in df_te.columns:
+                raise ValueError("Target label column not found in one or both datasets.")
+
+            num_tr = set(df_tr.select_dtypes(include=["number"]).columns) - {tgt_tr}
+            num_te = set(df_te.select_dtypes(include=["number"]).columns) - {tgt_te}
+            common = sorted(num_tr & num_te)
+            if not common:
+                raise ValueError("No overlapping numeric flow features found between the two datasets.")
+
+            X_tr = df_tr[common].replace([float("inf"), float("-inf")], 0).fillna(0)
+            X_te = df_te[common].replace([float("inf"), float("-inf")], 0).fillna(0)
+            y_tr = df_tr[tgt_tr].astype(str).str.upper().apply(lambda v: 0 if "BENIGN" in v or v == "0" or "NORMAL" in v else 1)
+            y_te = df_te[tgt_te].astype(str).str.upper().apply(lambda v: 0 if "BENIGN" in v or v == "0" or "NORMAL" in v else 1)
+
+            scaler = StandardScaler()
+            X_tr_s = scaler.fit_transform(X_tr)
+            X_te_s = scaler.transform(X_te)
+
+            clf = RandomForestClassifier(n_estimators=50, max_depth=8, random_state=42)
+            clf.fit(X_tr_s, y_tr)
+
+            tr_acc = float(accuracy_score(y_tr, clf.predict(X_tr_s)))
+            te_preds = clf.predict(X_te_s)
+            te_acc = float(accuracy_score(y_te, te_preds))
+            te_f1 = float(f1_score(y_te, te_preds, average="macro", zero_division=0))
+
+            result = {
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "train_dataset": ds_train.name,
+                "test_dataset": ds_test.name,
+                "common_features_count": len(common),
+                "train_rows": len(df_tr),
+                "test_rows": len(df_te),
+                "train_accuracy_pct": round(tr_acc * 100.0, 2),
+                "cross_accuracy_pct": round(te_acc * 100.0, 2),
+                "cross_f1_macro_pct": round(te_f1 * 100.0, 2),
+                "domain_shift_drop_pct": round((tr_acc - te_acc) * 100.0, 2),
+            }
+
+            try:
+                exp_dir = os.path.join(os.getcwd(), "data", "experiments")
+                os.makedirs(exp_dir, exist_ok=True)
+                hist_file = os.path.join(exp_dir, "cross_dataset_runs.json")
+                history = []
+                if os.path.exists(hist_file):
+                    with open(hist_file, "r", encoding="utf-8") as hf:
+                        history = json.load(hf)
+                history.insert(0, result)
+                with open(hist_file, "w", encoding="utf-8") as hf:
+                    json.dump(history[:25], hf, indent=2)
+            except Exception:
+                pass
+
+            return result
+        finally:
+            if close_session:
+                db.close()
+
+    @staticmethod
+    def get_persisted_cross_dataset_runs() -> List[Dict[str, Any]]:
+        hist_file = os.path.join(os.getcwd(), "data", "experiments", "cross_dataset_runs.json")
+        if not os.path.exists(hist_file):
+            return []
+        try:
+            with open(hist_file, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return []

@@ -44,17 +44,40 @@ class ExplainabilityService:
             features = bundle["features"]
             classes = bundle.get("classes", [])
 
-            # Load sample from CSV
+            # Load sample from CSV (handle headerless UNSW-NB15 or custom column metadata)
             df = pd.read_csv(dataset.file_path, nrows=min(sample_size, 500), skipinitialspace=True)
-            df.columns = [c.strip() for c in df.columns]
+            df.columns = [str(c).strip() for c in df.columns]
+            if not any(f in df.columns for f in features):
+                try:
+                    stored_cols = json.loads(dataset.columns_json or "[]")
+                    if len(stored_cols) == df.shape[1]:
+                        df = pd.read_csv(
+                            dataset.file_path,
+                            nrows=min(sample_size, 500),
+                            header=None,
+                            names=[str(c).strip() for c in stored_cols],
+                            skipinitialspace=True,
+                        )
+                except Exception:
+                    pass
 
-            # Build feature matrix
-            X_df = pd.DataFrame()
+            # Build feature matrix with explicit index so row count is always preserved
+            cat_encoders = preprocessor.get("cat_encoders", {})
+            X_df = pd.DataFrame(index=df.index)
             for f in features:
                 if f in df.columns:
-                    X_df[f] = pd.to_numeric(df[f], errors="coerce").fillna(0.0)
+                    if f in cat_encoders:
+                        enc = cat_encoders[f]
+                        known = set(enc.classes_)
+                        fb = enc.classes_[0] if len(enc.classes_) > 0 else "unknown"
+                        vals = df[f].fillna("unknown").astype(str).str.strip().apply(lambda v: v if v in known else fb)
+                        X_df[f] = enc.transform(vals)
+                    else:
+                        X_df[f] = pd.to_numeric(df[f], errors="coerce").replace([np.inf, -np.inf], np.nan).fillna(0.0)
                 else:
                     X_df[f] = 0.0
+
+            X_df = X_df.replace([np.inf, -np.inf], 0.0).fillna(0.0)
 
             imputer = preprocessor.get("imputer")
             if imputer:
@@ -78,10 +101,12 @@ class ExplainabilityService:
                     except Exception:
                         observed_raw_values = {}
 
-                    inst_df = pd.DataFrame()
+                    inst_df = pd.DataFrame(index=[0])
                     for f in features:
                         v = observed_raw_values.get(f, observed_raw_values.get(f.strip(), 0.0))
-                        inst_df[f] = [float(pd.to_numeric(v, errors="coerce")) if pd.notnull(pd.to_numeric(v, errors="coerce")) else 0.0]
+                        num_v = pd.to_numeric(v, errors="coerce")
+                        val = float(num_v) if pd.notnull(num_v) and np.isfinite(float(num_v)) else 0.0
+                        inst_df[f] = [val]
 
                     if imputer:
                         inst_mat = imputer.transform(inst_df)

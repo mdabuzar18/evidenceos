@@ -82,11 +82,19 @@ def _migration_4_universal_dataset_architecture(connection) -> None:
     ))
 
 
+def _migration_5_alert_indexes(connection) -> None:
+    """Create indexes on high-cardinality Alert triage and correlation columns."""
+    connection.execute(text("CREATE INDEX IF NOT EXISTS idx_alerts_timestamp ON alerts(timestamp)"))
+    connection.execute(text("CREATE INDEX IF NOT EXISTS idx_alerts_dst_ip ON alerts(dst_ip)"))
+    connection.execute(text("CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity)"))
+
+
 _MIGRATIONS = (
     (1, "append_only_audit_records", _migration_1_append_only_audit),
     (2, "persist_investigation_execution_history", _migration_2_investigation_execution_history),
     (3, "dataset_provenance_and_integrity", _migration_3_dataset_provenance_and_integrity),
     (4, "universal_dataset_architecture", _migration_4_universal_dataset_architecture),
+    (5, "alert_query_indexes", _migration_5_alert_indexes),
 )
 
 

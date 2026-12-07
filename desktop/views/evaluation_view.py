@@ -1,4 +1,5 @@
 import json
+import os
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QGroupBox,
     QTableWidget, QTableWidgetItem, QHeaderView, QPushButton,
@@ -32,12 +33,12 @@ class EvaluationView(QWidget):
         main_layout.setSpacing(12)
 
         # Header Strip
-        strip_box = QGroupBox("Scientific Evaluation & Experimental Benchmark Studio")
+        strip_box = QGroupBox("Scientific Evaluation && Experimental Benchmark Studio")
         strip_layout = QHBoxLayout(strip_box)
         strip_layout.setContentsMargins(12, 8, 12, 8)
 
         meta_left = QVBoxLayout()
-        lbl_title = QLabel("EVALUATION & EXPERIMENTS  ·  RESEARCH ALIGNED ((EC)² BENCHMARK)")
+        lbl_title = QLabel("EVALUATION & EXPERIMENTS  ·  RESEARCH ALIGNED (EC² BENCHMARK)")
         lbl_title.setStyleSheet("color: #22d3ee; font-size: 13px; font-weight: bold; font-family: monospace;")
         lbl_sub = QLabel("Rigorous leak-free detection evaluation, controlled agent ablations, and expert explanation rubrics.")
         lbl_sub.setStyleSheet("color: #94a3b8; font-size: 11px;")
@@ -51,6 +52,18 @@ class EvaluationView(QWidget):
         btn_run_ablation.clicked.connect(self._on_run_ablations)
         strip_layout.addWidget(btn_run_ablation)
 
+        self.btn_cross_dataset = QPushButton("Cross-Dataset Eval")
+        self.btn_cross_dataset.setObjectName("quietAction")
+        self.btn_cross_dataset.setToolTip("Train on one persisted dataset and evaluate out-of-distribution generalization on another")
+        self.btn_cross_dataset.clicked.connect(self._on_run_cross_dataset)
+        strip_layout.addWidget(self.btn_cross_dataset)
+
+        self.btn_zero_day_audit = QPushButton("🧪 Zero-Day & Drift")
+        self.btn_zero_day_audit.setObjectName("quietAction")
+        self.btn_zero_day_audit.setToolTip("Run unsupervised Zero-Day Anomaly Ensemble, Adversarial Evasion Stress-Test, and PSI Drift Monitor")
+        self.btn_zero_day_audit.clicked.connect(self._on_run_zero_day_and_drift)
+        strip_layout.addWidget(self.btn_zero_day_audit)
+
         btn_refresh = QPushButton("Refresh Metrics")
         btn_refresh.setStyleSheet("padding: 6px 12px; font-size: 11px;")
         btn_refresh.clicked.connect(self.refresh_all)
@@ -60,43 +73,34 @@ class EvaluationView(QWidget):
 
         # Tab Widget
         self.tabs = QTabWidget()
-        self.tabs.setStyleSheet("""
-            QTabBar::tab {
-                background: #090e1a; color: #94a3b8; padding: 8px 16px;
-                border: 1px solid #1e293b; border-bottom: none; border-top-left-radius: 4px; border-top-right-radius: 4px;
-                font-family: monospace; font-size: 11px;
-            }
-            QTabBar::tab:selected {
-                background: #0f172a; color: #22d3ee; border-top: 2px solid #06b6d4; font-weight: bold;
-            }
-            QTabWidget::pane {
-                border: 1px solid #1e293b; background: #0b101c;
-            }
-        """)
 
         # Tab 1: Detection Evaluation
         self.tab_detection = self._build_detection_tab()
-        self.tabs.addTab(self.tab_detection, "1. Detector Held-Out Evaluation")
+        self.tabs.addTab(self.tab_detection, "1. Held-Out Evaluation")
 
         # Tab 2: Ablation Experiments
         self.tab_ablations = self._build_ablation_tab()
-        self.tabs.addTab(self.tab_ablations, "2. Controlled Multi-Agent Ablations")
+        self.tabs.addTab(self.tab_ablations, "2. Controlled Ablations")
 
         # Tab 3: Expert Rubric & Human Review
         self.tab_expert = self._build_expert_tab()
-        self.tabs.addTab(self.tab_expert, "3. Expert Rubric & Incident Sign-Off")
+        self.tabs.addTab(self.tab_expert, "3. Expert Rubric && Sign-Off")
+
+        # Tab 4: Multi-Model Benchmark & ROC Curves
+        self.tab_benchmark = self._build_benchmark_tab()
+        self.tabs.addTab(self.tab_benchmark, "4. Model Benchmark && ROC")
 
         main_layout.addWidget(self.tabs, stretch=1)
 
     def _build_detection_tab(self) -> QWidget:
         widget = QWidget()
         layout = QVBoxLayout(widget)
-        layout.setContentsMargins(12, 12, 12, 12)
-        layout.setSpacing(10)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(8)
 
         # Top Metric Cards Row
         cards_layout = QHBoxLayout()
-        cards_layout.setSpacing(10)
+        cards_layout.setSpacing(8)
 
         self.card_acc = MetricCard("TEST ACCURACY", "0.0%", "Held-out test split (20%)", "#10b981")
         self.card_prec = MetricCard("MACRO PRECISION", "0.0%", "Unweighted class mean", "#38bdf8")
@@ -114,27 +118,35 @@ class EvaluationView(QWidget):
         # Warnings Strip
         self.lbl_warnings = QLabel("No dataset warnings.")
         self.lbl_warnings.setWordWrap(True)
-        self.lbl_warnings.setStyleSheet("font-size: 11px; color: #f59e0b; background: #1c1404; padding: 6px 10px; border: 1px solid #78350f; border-radius: 4px;")
+        from desktop.theme import MATERIALS
+        self.lbl_warnings.setStyleSheet(f"font-size: 11px; color: {MATERIALS.hypothesis_unresolved}; background: {MATERIALS.hypothesis_unresolved_bg}; padding: 5px 10px; border: 1px solid {MATERIALS.hypothesis_unresolved_border}; border-radius: 4px;")
         layout.addWidget(self.lbl_warnings)
 
         # Dataset & Preprocessing Details
-        details_box = QGroupBox("Evaluation Dataset & Protocol Metadata")
+        details_box = QGroupBox("Evaluation Dataset && Protocol Metadata")
         d_layout = QHBoxLayout(details_box)
+        d_layout.setContentsMargins(10, 6, 10, 6)
 
         self.lbl_det_metadata = QLabel("Loading model evaluation metadata...")
-        self.lbl_det_metadata.setStyleSheet("font-family: monospace; font-size: 10px; color: #cbd5e1;")
+        self.lbl_det_metadata.setWordWrap(True)
+        self.lbl_det_metadata.setStyleSheet(f"font-family: monospace; font-size: 10px; color: {MATERIALS.text_secondary};")
         d_layout.addWidget(self.lbl_det_metadata)
         layout.addWidget(details_box)
 
         # Classification Report Table
         tbl_box = QGroupBox("Per-Class Classification Report (Scikit-Learn)")
         tbl_layout = QVBoxLayout(tbl_box)
+        tbl_layout.setContentsMargins(8, 6, 8, 8)
         self.table_class_report = QTableWidget()
         self.table_class_report.setColumnCount(5)
         self.table_class_report.setHorizontalHeaderLabels(["Class Label", "Precision", "Recall", "F1-Score", "Support"])
         self.table_class_report.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table_class_report.verticalHeader().setDefaultSectionSize(22)
+        self.table_class_report.verticalHeader().setVisible(False)
+        self.table_class_report.setFixedHeight(165)
         tbl_layout.addWidget(self.table_class_report)
-        layout.addWidget(tbl_box, stretch=1)
+        layout.addWidget(tbl_box)
+        layout.addStretch(1)
 
         return widget
 
@@ -255,7 +267,7 @@ class EvaluationView(QWidget):
         self.txt_expert_notes.setMaximumHeight(80)
         f_layout.addWidget(self.txt_expert_notes)
 
-        btn_submit = QPushButton("Submit Expert Evaluation & Sign-Off")
+        btn_submit = QPushButton("Submit Expert Evaluation && Sign-Off")
         btn_submit.setObjectName("actionButton")
         btn_submit.clicked.connect(self._on_submit_expert_review)
         f_layout.addWidget(btn_submit)
@@ -357,10 +369,11 @@ class EvaluationView(QWidget):
 
         # Warnings
         warns = rep.get("warnings", [])
+        from desktop.theme import MATERIALS
         if rep.get("is_synthetic", False):
-            self.lbl_warnings.setStyleSheet("font-size: 11px; color: #f59e0b; background: #1c1404; padding: 6px 10px; border: 1px solid #78350f; border-radius: 4px;")
+            self.lbl_warnings.setStyleSheet(f"font-size: 11px; color: {MATERIALS.hypothesis_unresolved}; background: {MATERIALS.hypothesis_unresolved_bg}; padding: 6px 10px; border: 1px solid {MATERIALS.hypothesis_unresolved_border}; border-radius: 4px;")
         elif rep.get("dataset_type") == "cicids2017":
-            self.lbl_warnings.setStyleSheet("font-size: 11px; color: #10b981; background: #061c14; padding: 6px 10px; border: 1px solid #047857; border-radius: 4px;")
+            self.lbl_warnings.setStyleSheet(f"font-size: 11px; color: {MATERIALS.hypothesis_supported}; background: {MATERIALS.hypothesis_supported_bg}; padding: 6px 10px; border: 1px solid {MATERIALS.hypothesis_supported_border}; border-radius: 4px;")
 
         if warns:
             self.lbl_warnings.setText("⚠ " + " | ".join(warns))
@@ -474,3 +487,285 @@ class EvaluationView(QWidget):
             )
         except Exception as e:
             QMessageBox.critical(self, "Submission Error", f"Failed to record review: {str(e)}")
+
+    def update_theme(self):
+        from desktop.theme import MATERIALS
+        if hasattr(self, "lbl_det_metadata"):
+            self.lbl_det_metadata.setStyleSheet(f"font-family: monospace; font-size: 10px; color: {MATERIALS.text_secondary};")
+        if hasattr(self, "lbl_warnings"):
+            txt = self.lbl_warnings.text()
+            if "GENUINE RESEARCH" in txt or "✓" in txt:
+                self.lbl_warnings.setStyleSheet(
+                    f"font-size: 11px; color: {MATERIALS.hypothesis_supported}; background: {MATERIALS.hypothesis_supported_bg}; "
+                    f"padding: 6px 10px; border: 1px solid {MATERIALS.hypothesis_supported_border}; border-radius: 4px;"
+                )
+            else:
+                self.lbl_warnings.setStyleSheet(
+                    f"font-size: 11px; color: {MATERIALS.hypothesis_unresolved}; background: {MATERIALS.hypothesis_unresolved_bg}; "
+                    f"padding: 6px 10px; border: 1px solid {MATERIALS.hypothesis_unresolved_border}; border-radius: 4px;"
+                )
+        for card in (getattr(self, "card_acc", None), getattr(self, "card_prec", None), getattr(self, "card_rec", None), getattr(self, "card_f1", None), getattr(self, "card_fpr", None)):
+            if card is not None and hasattr(card, "update_theme"):
+                card.update_theme()
+        if hasattr(self, "roc_widget"):
+            self.roc_widget.update()
+
+    def _build_benchmark_tab(self) -> QWidget:
+        from desktop.widgets.chart_widgets import ROCCurveWidget
+        widget = QWidget()
+        layout = QVBoxLayout(widget)
+        layout.setContentsMargins(10, 8, 10, 8)
+        layout.setSpacing(8)
+
+        bar = QHBoxLayout()
+        self.lbl_bench_info = QLabel("Compare Classical ML, Neural MLP, Deep Autoencoder, and Zero-Day Ensemble on identical splits.")
+        self.lbl_bench_info.setWordWrap(True)
+        bar.addWidget(self.lbl_bench_info, 1)
+
+        self.combo_bench_ds = QComboBox()
+        self.combo_bench_ds.setMinimumWidth(200)
+        self._populate_bench_datasets()
+        bar.addWidget(self.combo_bench_ds)
+
+        self.btn_run_leaderboard = QPushButton("⚡ Run 5-Model Benchmark")
+        self.btn_run_leaderboard.setObjectName("actionButton")
+        self.btn_run_leaderboard.clicked.connect(self._on_run_leaderboard)
+        bar.addWidget(self.btn_run_leaderboard)
+        layout.addLayout(bar)
+
+        self.table_leaderboard = QTableWidget(0, 6)
+        self.table_leaderboard.setHorizontalHeaderLabels([
+            "Model Architecture", "Paradigm", "Accuracy", "Macro F1", "ROC-AUC", "Latency (ms)"
+        ])
+        self.table_leaderboard.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
+        self.table_leaderboard.verticalHeader().setVisible(False)
+        self.table_leaderboard.setFixedHeight(175)
+        layout.addWidget(self.table_leaderboard)
+
+        self.roc_widget = ROCCurveWidget()
+        layout.addWidget(self.roc_widget, 1)
+        return widget
+
+    def _populate_bench_datasets(self):
+        from desktop.services.dataset_service import DatasetService
+        if not hasattr(self, "combo_bench_ds"):
+            return
+        self.combo_bench_ds.clear()
+        datasets = DatasetService.list_datasets()
+        seen = set()
+        for d in datasets:
+            if not d.file_path or not os.path.isfile(d.file_path) or (d.row_count or 0) < 20:
+                continue
+            key = (d.name, d.row_count or 0)
+            if key in seen:
+                continue
+            seen.add(key)
+            self.combo_bench_ds.addItem(f"{d.name} ({d.row_count:,} rows)", d.id)
+        # Prefer CICIDS2017 multi-class dataset by default if present
+        for i in range(self.combo_bench_ds.count()):
+            if "cicids" in self.combo_bench_ds.itemText(i).lower():
+                self.combo_bench_ds.setCurrentIndex(i)
+                break
+
+    @staticmethod
+    def _load_balanced_dataset_xy(ds, max_rows: int = 4000):
+        import numpy as np
+        import pandas as pd
+
+        df = pd.read_csv(ds.file_path, nrows=20000, skipinitialspace=True)
+        df.columns = [str(c).strip() for c in df.columns]
+        tgt = (ds.target_column or "label").strip()
+        if tgt not in df.columns:
+            try:
+                stored_cols = json.loads(ds.columns_json or "[]")
+                if len(stored_cols) == df.shape[1]:
+                    df = pd.read_csv(
+                        ds.file_path,
+                        nrows=20000,
+                        header=None,
+                        names=[str(c).strip() for c in stored_cols],
+                        skipinitialspace=True,
+                    )
+            except Exception:
+                pass
+        if tgt not in df.columns:
+            tgt = df.columns[-1]
+
+        num_cols = [c for c in df.select_dtypes(include=["number"]).columns if c != tgt]
+        if not num_cols:
+            raise ValueError("No numeric flow features found in dataset.")
+
+        y_str = (
+            df[tgt]
+            .fillna("BENIGN")
+            .astype(str)
+            .str.strip()
+            .replace({"nan": "BENIGN", "NaN": "BENIGN", "None": "BENIGN", "": "BENIGN"})
+        )
+        y_bin = y_str.str.upper().apply(lambda v: 0 if "BENIGN" in v or v == "0" or "NORMAL" in v else 1).to_numpy()
+
+        # Take balanced sample if dataset is large
+        if len(df) > max_rows and len(np.unique(y_bin)) == 2:
+            idx_0 = np.where(y_bin == 0)[0][: max_rows // 2]
+            idx_1 = np.where(y_bin == 1)[0][: max_rows // 2]
+            sel = np.concatenate([idx_0, idx_1])
+            df = df.iloc[sel]
+            y_bin = y_bin[sel]
+        elif len(df) > max_rows:
+            df = df.head(max_rows)
+            y_bin = y_bin[:max_rows]
+
+        X = df[num_cols].replace([float("inf"), float("-inf")], 0).fillna(0).to_numpy(dtype=float)
+        return X, y_bin, num_cols
+
+    def _on_run_leaderboard(self):
+        import numpy as np
+        from sklearn.model_selection import train_test_split
+        from app.detection.neural_models import MultiModelBenchmarkEngine
+        from desktop.services.dataset_service import DatasetService
+
+        ds_id = self.combo_bench_ds.currentData() if hasattr(self, "combo_bench_ds") else None
+        ds = DatasetService.get_dataset(ds_id) if ds_id else None
+        if not ds:
+            datasets = DatasetService.list_datasets()
+            ds = next((d for d in datasets if d.file_path and os.path.isfile(d.file_path) and (d.row_count or 0) >= 20), None)
+        if not ds:
+            QMessageBox.information(self, "Benchmark", "Import a dataset with at least 20 rows first.")
+            return
+        try:
+            X, y_bin, _ = self._load_balanced_dataset_xy(ds)
+            if len(np.unique(y_bin)) < 2:
+                raise ValueError(f"Dataset '{ds.name}' contains only one class in the sampled rows. Select another dataset (e.g. CICIDS2017).")
+
+            X_tr, X_te, y_tr, y_te = train_test_split(X, y_bin, test_size=0.25, random_state=42, stratify=y_bin)
+            res = MultiModelBenchmarkEngine.run_leaderboard(X_tr, X_te, y_tr, y_te)
+
+            rows = res["leaderboard"]
+            self.table_leaderboard.setRowCount(len(rows))
+            for r_idx, row in enumerate(rows):
+                vals = [
+                    row["model"],
+                    row["paradigm"],
+                    f"{row['accuracy_pct']}%",
+                    f"{row['f1_macro_pct']}%",
+                    f"{row['roc_auc']:.4f}",
+                    f"{row['latency_ms']:.2f}",
+                ]
+                for c_idx, val in enumerate(vals):
+                    item = QTableWidgetItem(val)
+                    if c_idx >= 2:
+                        item.setTextAlignment(Qt.AlignCenter)
+                    self.table_leaderboard.setItem(r_idx, c_idx, item)
+
+            self.roc_widget.set_curves(res["roc_curves"])
+            self.lbl_bench_info.setText(
+                f"Benchmark complete on '{ds.name}' ({res['train_samples']} train / {res['test_samples']} test · {res['features_count']} features)."
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Benchmark Failed", str(exc))
+
+    def _on_run_cross_dataset(self):
+        from desktop.services.dataset_service import DatasetService
+        from PySide6.QtWidgets import QInputDialog
+        datasets = DatasetService.list_datasets()
+        if len(datasets) < 2:
+            QMessageBox.information(
+                self,
+                "Cross-Dataset Generalization",
+                "At least 2 persisted datasets are required to run a Train-A → Test-B generalization benchmark."
+            )
+            return
+        names = [f"{d.name} ({d.row_count} rows)" for d in datasets]
+        src_choice, ok1 = QInputDialog.getItem(self, "Cross-Dataset Benchmark (1/2)", "Select Source Training Dataset (Train A):", names, 0, False)
+        if not ok1:
+            return
+        tgt_choice, ok2 = QInputDialog.getItem(self, "Cross-Dataset Benchmark (2/2)", "Select Target Evaluation Dataset (Test B):", names, 1 if len(names) > 1 else 0, False)
+        if not ok2:
+            return
+        ds_a = datasets[names.index(src_choice)]
+        ds_b = datasets[names.index(tgt_choice)]
+        try:
+            res = EvaluationService.run_cross_dataset_benchmark(ds_a.id, ds_b.id)
+            QMessageBox.information(
+                self,
+                "Cross-Dataset Generalization Result",
+                f"<b>Train A:</b> {res['train_dataset']} ({res['train_rows']} rows)<br/>"
+                f"<b>Test B:</b> {res['test_dataset']} ({res['test_rows']} rows)<br/>"
+                f"<b>Aligned Numeric Features:</b> {res['common_features_count']}<br/><br/>"
+                f"<b>Source Accuracy (Train A):</b> {res['train_accuracy_pct']}%<br/>"
+                f"<b>Cross-Dataset Accuracy (Test B):</b> {res['cross_accuracy_pct']}%<br/>"
+                f"<b>Cross-Dataset Macro F1:</b> {res['cross_f1_macro_pct']}%<br/>"
+                f"<b>Domain Shift Drop:</b> {res['domain_shift_drop_pct']}%"
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Cross-Dataset Evaluation Failed", str(exc))
+
+    def _on_run_zero_day_and_drift(self):
+        import numpy as np
+        import pandas as pd
+        from app.detection.adversarial_tester import AdversarialRobustnessTester
+        from app.detection.anomaly_ensemble import ZeroDayAnomalyEnsemble
+        from app.detection.drift_monitor import TelemetryDriftMonitor
+        from desktop.services.dataset_service import DatasetService
+        from desktop.services.model_service import ModelService
+
+        datasets = DatasetService.list_datasets()
+        if not datasets:
+            QMessageBox.information(self, "Zero-Day & Drift Audit", "Import a dataset first to run Zero-Day, Adversarial, and Drift audits.")
+            return
+        ds = datasets[0]
+        if not os.path.isfile(ds.file_path):
+            QMessageBox.warning(self, "Missing File", f"Dataset file not found: {ds.file_path}")
+            return
+
+        try:
+            df = pd.read_csv(ds.file_path).head(1500)
+            tgt = ds.target_column or "label"
+            if tgt not in df.columns:
+                tgt = df.columns[-1]
+            num_cols = [c for c in df.select_dtypes(include=["number"]).columns if c != tgt]
+            if not num_cols:
+                raise ValueError("No numeric flow features found in dataset.")
+
+            X = df[num_cols].replace([float("inf"), float("-inf")], 0).fillna(0).to_numpy(dtype=float)
+            y_bin = df[tgt].astype(str).str.upper().apply(lambda v: 0 if "BENIGN" in v or v == "0" or "NORMAL" in v else 1).to_numpy()
+
+            split = max(2, len(X) // 2)
+            X_tr, X_te = X[:split], X[split:]
+            y_tr, y_te = y_bin[:split], y_bin[split:]
+
+            benign_tr = X_tr[y_tr == 0]
+            if len(benign_tr) < 2:
+                benign_tr = X_tr
+
+            # 1. Zero-Day Anomaly Ensemble
+            zd = ZeroDayAnomalyEnsemble().fit(benign_tr)
+            zd_res = zd.evaluate(X_te, y_te)
+
+            # 2. Telemetry Drift (Split 1 vs Split 2)
+            drift_res = TelemetryDriftMonitor.analyze_drift(X_tr, X_te, list(num_cols))
+
+            # 3. Adversarial Robustness on active model or RF baseline
+            from sklearn.ensemble import RandomForestClassifier
+            clf = RandomForestClassifier(n_estimators=40, max_depth=8, random_state=42)
+            clf.fit(X_tr, y_tr)
+            mal_samples = X_te[y_te == 1] if np.any(y_te == 1) else X_te[:5]
+            adv_res = AdversarialRobustnessTester.evaluate_evasion_robustness(
+                clf, mal_samples, np.mean(benign_tr, axis=0)
+            )
+
+            QMessageBox.information(
+                self,
+                "Zero-Day, Adversarial & Drift Audit",
+                f"<b>Dataset:</b> {ds.name} ({len(df)} rows, {len(num_cols)} features)<br/><br/>"
+                f"<b>1. Unsupervised Zero-Day Ensemble (IsolationForest + Mahalanobis):</b><br/>"
+                f"• Zero-Day Detection Rate: <b>{zd_res['zero_day_detection_rate_pct']}%</b><br/>"
+                f"• False Alarm Rate: <b>{zd_res['false_alarm_rate_pct']}%</b> · ROC-AUC: <b>{zd_res['roc_auc']}</b><br/><br/>"
+                f"<b>2. Adversarial Evasion Robustness:</b><br/>"
+                f"• Overall Robustness Score: <b>{adv_res['overall_robustness_score_pct']}%</b><br/>"
+                f"• Initially Detected Malicious Flows: {adv_res['initially_detected']}/{adv_res['samples_tested']}<br/><br/>"
+                f"<b>3. Statistical Feature Drift (PSI + KS):</b><br/>"
+                f"• Status: <b>{drift_res['overall_status']}</b> (Mean PSI: {drift_res['mean_psi']}, Drifted: {drift_res['drifted_features_count']}/{drift_res['features_analyzed']})"
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Zero-Day & Drift Audit Failed", str(exc))

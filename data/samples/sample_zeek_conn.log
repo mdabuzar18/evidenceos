@@ -1,0 +1,17 @@
+#separator \x09
+#set_separator	,
+#empty_field	(empty)
+#unset_field	-
+#path	conn
+#open	2026-11-04-12-00-00
+#fields	ts	uid	id.orig_h	id.orig_p	id.resp_h	id.resp_p	proto	service	duration	orig_bytes	resp_bytes	conn_state	local_orig	local_resp	missed_bytes	history	orig_pkts	orig_ip_bytes	resp_pkts	resp_ip_bytes	tunnel_parents
+#types	time	string	addr	port	addr	port	string	string	interval	count	count	string	bool	bool	count	string	count	count	count	count	set[string]
+1730721600.123456	C1abcde1234	192.168.1.105	49152	10.0.0.1	80	tcp	http	0.012500	240	1480	SF	T	T	0	ShADdF	5	440	6	1720	-
+1730721605.654321	C2bcdef2345	172.16.0.50	51234	10.0.0.1	22	tcp	ssh	1.450000	1200	3400	SF	T	T	0	ShADadFf	14	1760	18	4120	-
+1730721610.987654	C3cdefg3456	198.51.100.22	44321	10.0.0.1	443	tcp	ssl	0.000120	0	0	S0	F	T	0	S	1	60	0	0	-
+1730721612.112233	C4defgh4567	198.51.100.22	44322	10.0.0.1	443	tcp	ssl	0.000110	0	0	S0	F	T	0	S	1	60	0	0	-
+1730721615.334455	C5efghi5678	198.51.100.22	44323	10.0.0.1	443	tcp	ssl	0.000105	0	0	S0	F	T	0	S	1	60	0	0	-
+1730721620.445566	C6fghij6789	192.168.1.105	54321	172.16.0.5	5432	tcp	postgresql	0.054320	450	890	SF	T	T	0	ShADdF	8	850	10	1390	-
+1730721625.556677	C7ghijk7890	198.51.100.22	44324	10.0.0.1	443	tcp	ssl	0.000098	0	0	S0	F	T	0	S	1	60	0	0	-
+1730721630.667788	C8hijkl8901	10.0.0.1	5353	224.0.0.251	5353	udp	dns	0.000000	120	0	SF	T	F	0	D	1	148	0	0	-
+#close	2026-11-04-12-05-00

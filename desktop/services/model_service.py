@@ -128,15 +128,27 @@ class ModelService:
             # to guarantee fast background training and preserve UI responsiveness
             total_rows_original = len(df)
             if len(df) > 50000:
-                y_temp = df[target_col].astype(str).str.strip()
-                strat_sample = y_temp if len(np.unique(y_temp)) > 1 and np.min(np.bincount(pd.factorize(y_temp)[0])) >= 2 else None
+                y_temp = (
+                    df[target_col]
+                    .fillna("BENIGN")
+                    .astype(str)
+                    .str.strip()
+                    .replace({"nan": "BENIGN", "NaN": "BENIGN", "None": "BENIGN", "": "BENIGN"})
+                )
+                strat_sample = y_temp if y_temp.nunique() > 1 and int(y_temp.value_counts().min()) >= 2 else None
                 try:
                     df, _ = train_test_split(df, train_size=50000, random_state=random_state, stratify=strat_sample)
                 except Exception:
                     df = df.sample(n=50000, random_state=random_state)
 
             # Drop constant or identifier-like text columns with extreme cardinality
-            y_raw = df[target_col].astype(str).str.strip()
+            y_raw = (
+                df[target_col]
+                .fillna("BENIGN")
+                .astype(str)
+                .str.strip()
+                .replace({"nan": "BENIGN", "NaN": "BENIGN", "None": "BENIGN", "": "BENIGN"})
+            )
             X_raw = df.drop(columns=[target_col])
 
             # Filter feature columns: keep numeric and manageable categoricals
@@ -179,9 +191,9 @@ class ModelService:
             cat_encoders = {}
             for c in categorical_cols:
                 enc = LabelEncoder()
-                X_train_df[c] = enc.fit_transform(X_train_df[c].astype(str))
+                X_train_df[c] = enc.fit_transform(X_train_df[c].fillna("unknown").astype(str).str.strip())
                 # Map unseen test labels to a fallback value
-                test_vals = X_test_df[c].astype(str)
+                test_vals = X_test_df[c].fillna("unknown").astype(str).str.strip()
                 known_classes = set(enc.classes_)
                 fallback_class = enc.classes_[0] if len(enc.classes_) > 0 else "unknown"
                 test_vals_clean = test_vals.apply(lambda v: v if v in known_classes else fallback_class)
@@ -197,7 +209,27 @@ class ModelService:
             X_test = imputer.transform(X_test_clean)
 
             # 4. Model instantiations & feature scaling
-            if algorithm == "logistic_regression":
+            if algorithm == "neural_mlp":
+                from sklearn.neural_network import MLPClassifier
+                scaler = StandardScaler()
+                X_train = scaler.fit_transform(X_train)
+                X_test = scaler.transform(X_test)
+                clf = MLPClassifier(
+                    hidden_layer_sizes=(128, 64, 32),
+                    activation="relu",
+                    max_iter=max(120, max_iter),
+                    early_stopping=True,
+                    random_state=random_state,
+                )
+                hyperparams = {"hidden_layers": [128, 64, 32], "max_iter": max(120, max_iter), "test_size": test_size}
+                preprocessor = {
+                    "imputer": imputer,
+                    "scaler": scaler,
+                    "cat_encoders": cat_encoders,
+                    "features": feature_cols,
+                    "label_encoder": label_encoder
+                }
+            elif algorithm == "logistic_regression":
                 scaler = StandardScaler()
                 X_train = scaler.fit_transform(X_train)
                 X_test = scaler.transform(X_test)

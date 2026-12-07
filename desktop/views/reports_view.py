@@ -18,7 +18,7 @@ from app.models.entities import IncidentReport, Investigation
 from desktop.services.report_service import ReportService
 from desktop.theme import FONT_FAMILY_MONO, FONT_FAMILY_SYSTEM, MATERIALS
 from desktop.widgets.animation_helpers import AnimationManager
-from desktop.widgets.glass import GlassBadge, GlassEvidenceCard, GlassPanel
+from desktop.widgets.glass import GlassBadge, GlassEvidenceCard, GlassPanel, GlisseMaterial
 
 
 class ReportsView(QWidget):
@@ -36,7 +36,7 @@ class ReportsView(QWidget):
         self.selected_report: Optional[IncidentReport] = None
         self._all_reports: List[IncidentReport] = []
         self._filtered_reports: List[IncidentReport] = []
-        self.current_theme = "dark"  # "dark" or "white"
+        self.current_theme = "white" if GlisseMaterial.is_light_mode else "dark"  # "dark" or "white"
         self.show_delta = False
         self._init_ui()
         self.refresh_reports()
@@ -60,13 +60,15 @@ class ReportsView(QWidget):
 
         subtitle = QLabel("Multi-agent incident investigation dossiers, cryptographic custody verification & export")
         subtitle.setObjectName("quietMeta")
+        subtitle.setWordWrap(True)
         title_col.addWidget(subtitle)
         header_row.addLayout(title_col, stretch=1)
 
         # Case selection & report creation
         header_row.addWidget(QLabel("Investigation Case:"))
         self.combo_target_case = QComboBox()
-        self.combo_target_case.setMinimumWidth(240)
+        self.combo_target_case.setMinimumWidth(185)
+        self.combo_target_case.setMaximumWidth(230)
         header_row.addWidget(self.combo_target_case)
 
         self.btn_generate = QPushButton("Generate Report Dossier")
@@ -94,6 +96,8 @@ class ReportsView(QWidget):
         # LEFT: Report Library Card
         left_card = GlassEvidenceCard()
         left_card.setObjectName("workSurface")
+        left_card.setMinimumWidth(300)
+        left_card.setMaximumWidth(390)
         left_layout = QVBoxLayout(left_card)
         left_layout.setContentsMargins(14, 12, 14, 12)
         left_layout.setSpacing(10)
@@ -139,12 +143,17 @@ class ReportsView(QWidget):
 
         header = self.table_reports.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.Interactive)
-        header.setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        header.setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        header.setSectionResizeMode(0, QHeaderView.Interactive)
+        header.setSectionResizeMode(1, QHeaderView.Interactive)
+        header.setSectionResizeMode(2, QHeaderView.Interactive)
+        header.setSectionResizeMode(3, QHeaderView.Interactive)
+        header.setSectionResizeMode(4, QHeaderView.Interactive)
         header.setSectionResizeMode(5, QHeaderView.Stretch)
+        self.table_reports.setColumnWidth(0, 86)
+        self.table_reports.setColumnWidth(1, 82)
+        self.table_reports.setColumnWidth(2, 72)
+        self.table_reports.setColumnWidth(3, 62)
+        self.table_reports.setColumnWidth(4, 66)
 
         self.table_reports.itemSelectionChanged.connect(self._on_report_selected)
         left_layout.addWidget(self.table_reports, stretch=1)
@@ -158,56 +167,93 @@ class ReportsView(QWidget):
         detail_layout.setContentsMargins(16, 12, 16, 14)
         detail_layout.setSpacing(8)
 
-        # Dossier Header & Action Toolbar
-        action_toolbar = QHBoxLayout()
-        action_toolbar.setSpacing(8)
+        # Row 1: Dossier Document Title, Metadata & Presentation Controls
+        header_row = QHBoxLayout()
+        header_row.setSpacing(10)
 
         doc_meta_col = QVBoxLayout()
         doc_meta_col.setSpacing(2)
         self.lbl_doc_title = QLabel("Select a report from the archive")
         self.lbl_doc_title.setObjectName("sectionTitle")
-        self.lbl_doc_title.setWordWrap(True)
+        self.lbl_doc_title.setStyleSheet("font-size: 13px; font-weight: bold;")
         doc_meta_col.addWidget(self.lbl_doc_title)
 
         self.lbl_doc_meta = QLabel("")
         self.lbl_doc_meta.setObjectName("quietMeta")
         doc_meta_col.addWidget(self.lbl_doc_meta)
-        action_toolbar.addLayout(doc_meta_col, stretch=1)
+        header_row.addLayout(doc_meta_col, stretch=1)
 
         self.lbl_provenance_badge = GlassBadge("PROVENANCE: —", category="custody", variant="unverified")
-        action_toolbar.addWidget(self.lbl_provenance_badge)
+        header_row.addWidget(self.lbl_provenance_badge)
 
         # Theme Switcher
         self.combo_theme = QComboBox()
         self.combo_theme.addItems(["Workstation Dark", "Courtroom White"])
+        if self.current_theme == "white":
+            self.combo_theme.setCurrentText("Courtroom White")
         self.combo_theme.currentTextChanged.connect(self._on_theme_changed)
-        action_toolbar.addWidget(self.combo_theme)
+        header_row.addWidget(self.combo_theme)
 
         # Investigation Delta Toggle
         self.btn_toggle_delta = QPushButton("Delta View")
+        self.btn_toggle_delta.setObjectName("quietAction")
         self.btn_toggle_delta.setCheckable(True)
         self.btn_toggle_delta.setToolTip("Toggle multi-round investigation delta and hypothesis probability shifts")
         self.btn_toggle_delta.clicked.connect(self._on_toggle_delta)
-        action_toolbar.addWidget(self.btn_toggle_delta)
+        header_row.addWidget(self.btn_toggle_delta)
+
+        detail_layout.addLayout(header_row)
+
+        # Row 2: Forensic Export Actions Toolbar
+        action_toolbar = QHBoxLayout()
+        action_toolbar.setSpacing(8)
+
+        lbl_export_heading = QLabel("EXPORT:")
+        lbl_export_heading.setStyleSheet("font-family: monospace; font-size: 9px; font-weight: bold; color: #64748b; letter-spacing: 0.5px;")
+        action_toolbar.addWidget(lbl_export_heading)
 
         # Export Buttons
-        self.btn_export_pdf = QPushButton("Export PDF")
+        self.btn_export_pdf = QPushButton("PDF")
+        self.btn_export_pdf.setToolTip("Export forensic report as PDF")
         self.btn_export_pdf.clicked.connect(self._export_current_pdf)
         action_toolbar.addWidget(self.btn_export_pdf)
 
-        self.btn_export_json = QPushButton("Export JSON")
+        self.btn_export_json = QPushButton("JSON")
+        self.btn_export_json.setToolTip("Export forensic report as JSON")
         self.btn_export_json.clicked.connect(self._export_current_json)
         action_toolbar.addWidget(self.btn_export_json)
 
-        self.btn_export_stix = QPushButton("Export STIX 2.1")
+        self.btn_export_stix = QPushButton("STIX 2.1")
+        self.btn_export_stix.setToolTip("Export forensic report as STIX 2.1 bundle")
         self.btn_export_stix.clicked.connect(self._export_current_stix)
         action_toolbar.addWidget(self.btn_export_stix)
 
         self.btn_open_pdf = QPushButton("Open PDF")
+        self.btn_open_pdf.setToolTip("Open generated PDF dossier in external viewer")
         self.btn_open_pdf.clicked.connect(self._open_current_pdf)
         action_toolbar.addWidget(self.btn_open_pdf)
 
-        for btn in (self.btn_export_pdf, self.btn_export_json, self.btn_export_stix, self.btn_open_pdf, self.btn_toggle_delta):
+        self.btn_export_vault = QPushButton("📦 Export Certified Vault")
+        self.btn_export_vault.setObjectName("actionButton")
+        self.btn_export_vault.setToolTip("Export complete court-admissible forensic vault bundle with SHA-256 manifest and FRE 902 certificate")
+        self.btn_export_vault.clicked.connect(self._export_current_vault)
+        action_toolbar.addWidget(self.btn_export_vault)
+
+        self.btn_verify_vault = QPushButton("🛡 Verify Vault")
+        self.btn_verify_vault.setObjectName("quietAction")
+        self.btn_verify_vault.setToolTip("Verify SHA-256 manifest and Ed25519 custody seals of an exported forensic vault ZIP")
+        self.btn_verify_vault.clicked.connect(self._verify_vault_archive)
+        action_toolbar.addWidget(self.btn_verify_vault)
+
+        self.btn_verify_report = QPushButton("✓ Verify Custody")
+        self.btn_verify_report.setObjectName("quietAction")
+        self.btn_verify_report.setToolTip("Recompute SHA-256 digests of the selected report artifacts and verify against the custody ledger")
+        self.btn_verify_report.clicked.connect(self._verify_selected_report)
+        action_toolbar.addWidget(self.btn_verify_report)
+
+        action_toolbar.addStretch(1)
+
+        for btn in (self.btn_export_pdf, self.btn_export_json, self.btn_export_stix, self.btn_open_pdf, self.btn_toggle_delta, self.btn_export_vault, self.btn_verify_report):
             btn.setEnabled(False)
 
         detail_layout.addLayout(action_toolbar)
@@ -230,6 +276,7 @@ class ReportsView(QWidget):
         # Responsive Splitter Allocation
         self.splitter.setStretchFactor(0, 3)
         self.splitter.setStretchFactor(1, 5)
+        self.splitter.setSizes([375, 705])
         root.addWidget(self.splitter, 1)
 
         # Empty State Placeholder
@@ -265,6 +312,16 @@ class ReportsView(QWidget):
 
     def _on_theme_changed(self, text: str):
         self.current_theme = "white" if "White" in text else "dark"
+        self._apply_viewer_stylesheet()
+        if self.selected_report:
+            self._render_current_report()
+
+    def set_theme_mode(self, is_light: bool):
+        self.current_theme = "white" if is_light else "dark"
+        if hasattr(self, "combo_theme"):
+            self.combo_theme.blockSignals(True)
+            self.combo_theme.setCurrentText("Courtroom White" if is_light else "Workstation Dark")
+            self.combo_theme.blockSignals(False)
         self._apply_viewer_stylesheet()
         if self.selected_report:
             self._render_current_report()
@@ -401,7 +458,8 @@ class ReportsView(QWidget):
             alert = inv.alert if inv else None
             case_id = f"CASE-{report.investigation_id[:8].upper()}" if report.investigation_id else "—"
             event_id = f"EVT-{alert.id[:8].upper()}" if alert else "—"
-            created = report.created_at.strftime("%Y-%m-%d %H:%M UTC") if report.created_at else "—"
+            created_full = report.created_at.strftime("%Y-%m-%d %H:%M UTC") if report.created_at else "—"
+            created = report.created_at.strftime("%m-%d %H:%M") if report.created_at else "—"
 
             source_ds = (alert.source_dataset_id or "").lower() if alert else ""
             is_benchmark = any(k in source_ds for k in ("sample", "demo", "benchmark", "synthetic", "cicids")) or not source_ds
@@ -418,6 +476,8 @@ class ReportsView(QWidget):
             for col, val in enumerate(values):
                 item = QTableWidgetItem(val)
                 item.setData(Qt.UserRole, report.id)
+                if col == 2:
+                    item.setToolTip(created_full)
                 if col in (0, 1, 2):
                     font = item.font()
                     font.setFamily("Menlo")
@@ -480,11 +540,11 @@ class ReportsView(QWidget):
         source_id = (alert.source_dataset_id or "").lower() if alert else ""
         is_benchmark = any(k in source_id for k in ("sample", "demo", "benchmark", "synthetic", "cicids")) or not source_id
         if is_benchmark:
-            self.lbl_provenance_badge.set_badge("BENCHMARK RESEARCH DATASET (CICIDS2017)", category="custody", variant="unverified")
+            self.lbl_provenance_badge.set_badge("BENCHMARK", category="custody", variant="unverified")
         else:
-            self.lbl_provenance_badge.set_badge("ENTERPRISE PRODUCTION TELEMETRY", category="custody", variant="verified")
+            self.lbl_provenance_badge.set_badge("ENTERPRISE", category="custody", variant="verified")
 
-        self.lbl_doc_title.setText(report.title or "Forensic Incident Dossier")
+        self.lbl_doc_title.setText("Forensic Incident Dossier")
         self.lbl_doc_meta.setText(
             f"{self.table_reports.item(row, 0).text()}  ·  {event_id}  ·  "
             f"{self.table_reports.item(row, 2).text()}  ·  Status: {report.status or 'generated'}"
@@ -498,6 +558,7 @@ class ReportsView(QWidget):
         self.btn_export_json.setEnabled(has_json)
         self.btn_export_stix.setEnabled(bool(report.investigation_id))
         self.btn_open_pdf.setEnabled(has_pdf)
+        self.btn_export_vault.setEnabled(True)
         self.btn_toggle_delta.setEnabled(True)
 
         self._render_current_report()
@@ -531,7 +592,7 @@ class ReportsView(QWidget):
         self.lbl_doc_meta.clear()
         self.txt_summary.clear()
         self.doc_viewer.clear()
-        for btn in (self.btn_export_pdf, self.btn_export_json, self.btn_export_stix, self.btn_open_pdf, self.btn_toggle_delta):
+        for btn in (self.btn_export_pdf, self.btn_export_json, self.btn_export_stix, self.btn_open_pdf, self.btn_toggle_delta, self.btn_export_vault, self.btn_verify_report):
             btn.setEnabled(False)
 
     # -----------------------------------------------------------------------
@@ -1168,6 +1229,118 @@ class ReportsView(QWidget):
             QMessageBox.information(self, "STIX 2.1 Exported", f"STIX 2.1 threat intelligence package generated and exported to:\n{destination}")
         except Exception as exc:
             QMessageBox.warning(self, "STIX Export Failed", f"Failed to generate STIX 2.1 bundle: {str(exc)}")
+
+    def _export_current_vault(self):
+        if not self.selected_report:
+            return
+        case_id = f"CASE-{self.selected_report.investigation_id[:8].upper()}" if self.selected_report.investigation_id else "CASE-FORENSIC"
+        default_name = f"EVIDENCEOS_{case_id}_CERTIFIED_VAULT.zip"
+        destination, _ = QFileDialog.getSaveFileName(
+            self,
+            "Export Certified Forensic Evidence Vault (FRE 902)",
+            default_name,
+            "ZIP Evidence Archives (*.zip)"
+        )
+        if not destination:
+            return
+
+        try:
+            res = ReportService.export_certified_vault(
+                report_id=self.selected_report.id,
+                target_zip_path=destination,
+                analyst_name="SOC Tier 3 Lead Forensic Examiner"
+            )
+            QMessageBox.information(
+                self,
+                "Certified Forensic Vault Generated",
+                f"<b>Federal Rules of Evidence (FRE 902) Certified Vault Created</b><br/><br/>"
+                f"<b>Archive File:</b> {os.path.basename(destination)}<br/>"
+                f"<b>Files Anchored:</b> {res['files_count']} forensic artifacts<br/>"
+                f"<b>Vault SHA-256 Digest:</b><br/><code>{res['vault_sha256']}</code><br/><br/>"
+                f"<b>Verification Instruction:</b><br/>"
+                f"Recipients can verify full cryptographic custody via:<br/>"
+                f"<code>$ sha256sum -c manifest.sha256</code>"
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Vault Export Failed", f"Could not create certified evidence vault: {str(exc)}")
+
+    def _verify_vault_archive(self):
+        zip_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Select Certified Forensic Evidence Vault (.zip)",
+            "",
+            "ZIP Evidence Archives (*.zip);;All Files (*)"
+        )
+        if not zip_path:
+            return
+        try:
+            from app.investigation.crypto_seal import verify_vault_archive
+            res = verify_vault_archive(zip_path)
+            if res["valid"]:
+                QMessageBox.information(
+                    self,
+                    "Vault Integrity Verified",
+                    f"<b>Cryptographic Vault Verification PASSED</b><br/><br/>"
+                    f"<b>Archive:</b> {os.path.basename(zip_path)}<br/>"
+                    f"<b>Verified Files:</b> {len(res['verified_files'])}<br/>"
+                    f"<b>Ed25519 Custody Seals Valid:</b> {res['custody_seals_valid']}/{res['custody_seals_checked']}<br/>"
+                    f"<b>Tampered / Missing:</b> 0"
+                )
+            else:
+                QMessageBox.warning(
+                    self,
+                    "Vault Integrity Warning",
+                    f"<b>Cryptographic Vault Verification FAILED</b><br/><br/>"
+                    f"<b>Reason:</b> {res['reason']}<br/>"
+                    f"<b>Tampered Files:</b> {', '.join(res['tampered_files']) or 'None'}<br/>"
+                    f"<b>Missing Files:</b> {', '.join(res['missing_files']) or 'None'}"
+                )
+        except Exception as exc:
+            QMessageBox.warning(self, "Vault Verification Error", f"Could not verify vault archive: {str(exc)}")
+
+    def _verify_selected_report(self):
+        if not self.selected_report:
+            return
+        import hashlib
+        lines = []
+        ok_count = 0
+        for label, attr in (("JSON Report", "json_path"), ("PDF Report", "pdf_path")):
+            path = getattr(self.selected_report, attr, None)
+            if path and os.path.isfile(path):
+                h = hashlib.sha256()
+                with open(path, "rb") as fh:
+                    for chunk in iter(lambda: fh.read(65536), b""):
+                        h.update(chunk)
+                digest = h.hexdigest()
+                lines.append(f"<b>{label}:</b> <code>{os.path.basename(path)}</code><br/>SHA-256: <code>{digest}</code>")
+                ok_count += 1
+            else:
+                lines.append(f"<b>{label}:</b> <i>Not present on disk</i>")
+
+        # Cross-check stored report sha256 or ledger entries if available
+        stored_hash = getattr(self.selected_report, "sha256_hash", None) or getattr(self.selected_report, "report_hash", None)
+        ledger_note = ""
+        try:
+            db = SessionLocal()
+            try:
+                from app.models.entities import EvidenceLedgerEntry
+                cnt = db.query(EvidenceLedgerEntry).filter(
+                    EvidenceLedgerEntry.investigation_id == self.selected_report.investigation_id
+                ).count()
+                ledger_note = f"<br/><br/><b>Custody Ledger Entries:</b> {cnt} sealed record(s) in SQLite."
+            finally:
+                db.close()
+        except Exception:
+            pass
+
+        if stored_hash:
+            lines.append(f"<b>Stored Digest:</b> <code>{stored_hash}</code>")
+
+        QMessageBox.information(
+            self,
+            "Report Custody Verification",
+            f"<b>Verified {ok_count} on-disk report artifact(s)</b><br/><br/>" + "<br/><br/>".join(lines) + ledger_note,
+        )
 
     def _export_file(self, attr, title, default_name, file_filter):
         if not self.selected_report:

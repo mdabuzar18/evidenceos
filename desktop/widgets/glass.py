@@ -17,14 +17,16 @@ from PySide6.QtGui import (
     QColor, QLinearGradient, QPainter, QPen, QRadialGradient, QFont,
 )
 from PySide6.QtWidgets import (
-    QFrame, QPushButton, QListWidget, QWidget, QLabel,
+    QFrame, QPushButton, QListWidget, QWidget, QLabel, QSizePolicy,
 )
 from desktop.theme import ANIMATIONS, MATERIALS, FONT_FAMILY_MONO, FONT_FAMILY_SYSTEM
 from desktop.widgets.animation_helpers import AnimationManager
 
 
 class GlisseMaterial:
-    """Optical parameters inspired by 0kzh/glisse for a deep graphite workstation."""
+    """Optical parameters inspired by 0kzh/glisse for a deep graphite or high-contrast light workstation."""
+    is_light_mode: bool = False
+
     OBSIDIAN_BG = QColor(MATERIALS.background)
     GRAPHITE = QColor(MATERIALS.canvas)
     SURFACE_CANVAS = QColor(MATERIALS.canvas)
@@ -62,6 +64,54 @@ class GlisseMaterial:
     CUSTODY_VERIFIED = QColor(MATERIALS.custody_verified)
     CUSTODY_UNVERIFIED = QColor(MATERIALS.custody_unverified)
     CUSTODY_TAMPERED = QColor(MATERIALS.custody_tampered)
+
+    @classmethod
+    def set_theme(cls, is_light: bool):
+        """In-place updates all static QColor references so child instruments adapt seamlessly."""
+        cls.is_light_mode = bool(is_light)
+        cls.OBSIDIAN_BG.setRgba(QColor(MATERIALS.background).rgba())
+        cls.GRAPHITE.setRgba(QColor(MATERIALS.canvas).rgba())
+        cls.SURFACE_CANVAS.setRgba(QColor(MATERIALS.canvas).rgba())
+        cls.SUBSURFACE.setRgba(QColor(MATERIALS.subsurface).rgba())
+
+        if is_light:
+            cls.REGULAR.setRgba(QColor("#ffffff").rgba())
+            cls.PRIMARY.setRgba(QColor("#ffffff").rgba())
+            cls.RAISED.setRgba(QColor("#ffffff").rgba())
+            cls.OVERLAY.setRgba(QColor("#ffffff").rgba())
+            cls.BORDER.setRgb(203, 213, 225, 220)
+            cls.BORDER_HAIRLINE.setRgba(QColor(MATERIALS.edge).rgba())
+            cls.HIGHLIGHT.setRgb(255, 255, 255, 230)
+            cls.SPECULAR.setRgb(255, 255, 255, 240)
+            cls.SHADOW.setRgb(0, 0, 0, 15)
+        else:
+            cls.REGULAR.setRgba(QColor("#0e141d").rgba())
+            cls.PRIMARY.setRgba(QColor("#121924").rgba())
+            cls.RAISED.setRgba(QColor("#16202e").rgba())
+            cls.OVERLAY.setRgba(QColor("#1c2738").rgba())
+            cls.BORDER.setRgb(36, 48, 66, 170)
+            cls.BORDER_HAIRLINE.setRgba(QColor(MATERIALS.edge).rgba())
+            cls.HIGHLIGHT.setRgb(255, 255, 255, 26)
+            cls.SPECULAR.setRgb(255, 255, 255, 48)
+            cls.SHADOW.setRgb(0, 0, 0, 110)
+
+        cls.TEXT_PRIMARY.setRgba(QColor(MATERIALS.text_primary).rgba())
+        cls.TEXT_MUTED.setRgba(QColor(MATERIALS.text_muted).rgba())
+        cls.CYAN_ACCENT.setRgba(QColor(MATERIALS.accent).rgba())
+        cls.VIOLET_AI.setRgba(QColor(MATERIALS.violet_ai).rgba())
+
+        cls.SEV_CRITICAL.setRgba(QColor(MATERIALS.severity_critical).rgba())
+        cls.SEV_HIGH.setRgba(QColor(MATERIALS.severity_high).rgba())
+        cls.SEV_MEDIUM.setRgba(QColor(MATERIALS.severity_medium).rgba())
+        cls.SEV_LOW.setRgba(QColor(MATERIALS.severity_low).rgba())
+
+        cls.HYP_SUPPORTED.setRgba(QColor(MATERIALS.hypothesis_supported).rgba())
+        cls.HYP_REFUTED.setRgba(QColor(MATERIALS.hypothesis_refuted).rgba())
+        cls.HYP_UNRESOLVED.setRgba(QColor(MATERIALS.hypothesis_unresolved).rgba())
+
+        cls.CUSTODY_VERIFIED.setRgba(QColor(MATERIALS.custody_verified).rgba())
+        cls.CUSTODY_UNVERIFIED.setRgba(QColor(MATERIALS.custody_unverified).rgba())
+        cls.CUSTODY_TAMPERED.setRgba(QColor(MATERIALS.custody_tampered).rgba())
 
 
 Material = GlisseMaterial
@@ -111,11 +161,17 @@ class GlassPanel(QFrame):
         painter.drawRoundedRect(rect, self.radius, self.radius)
 
         # Hairline specular edge gradient: subtle white highlight on top fading to graphite
-        edge = QLinearGradient(rect.topLeft(), rect.bottomLeft())
-        edge.setColorAt(0.0, QColor(255, 255, 255, 34))
-        edge.setColorAt(0.20, QColor(255, 255, 255, 12))
-        edge.setColorAt(0.60, QColor(38, 52, 72, 140))
-        edge.setColorAt(1.0, QColor(10, 14, 20, 180))
+        if GlisseMaterial.is_light_mode:
+            edge = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+            edge.setColorAt(0.0, QColor(255, 255, 255, 230))
+            edge.setColorAt(0.20, QColor(226, 232, 240, 220))
+            edge.setColorAt(1.0, QColor(203, 213, 225, 220))
+        else:
+            edge = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+            edge.setColorAt(0.0, QColor(255, 255, 255, 34))
+            edge.setColorAt(0.20, QColor(255, 255, 255, 12))
+            edge.setColorAt(0.60, QColor(38, 52, 72, 140))
+            edge.setColorAt(1.0, QColor(10, 14, 20, 180))
 
         painter.setBrush(Qt.NoBrush)
         painter.setPen(QPen(edge, 1))
@@ -123,7 +179,7 @@ class GlassPanel(QFrame):
 
         # Crisp top 1px specular reflection catching ambient overhead light
         if rect.width() > (self.radius * 2):
-            specular_pen = QPen(QColor(255, 255, 255, 38), 1)
+            specular_pen = QPen(QColor(255, 255, 255, 200) if GlisseMaterial.is_light_mode else QColor(255, 255, 255, 38), 1)
             painter.setPen(specular_pen)
             painter.drawLine(
                 int(rect.left() + self.radius),
@@ -205,10 +261,11 @@ class GlassBadge(QLabel):
         super().__init__(text, parent)
         self.category = category
         self.variant = variant.lower()
-        self.setFont(QFont("SF Mono", 9, QFont.Bold))
+        self.setFont(QFont("Menlo", 9, QFont.Bold))
         self.setAlignment(Qt.AlignCenter)
         self.setFixedHeight(22)
-        self.setContentsMargins(8, 2, 8, 2)
+        self.setContentsMargins(0, 0, 0, 0)
+        self.setSizePolicy(QSizePolicy.Minimum, QSizePolicy.Fixed)
         self._update_style()
 
     def set_status(self, text: str, category: str, variant: str):
@@ -228,13 +285,18 @@ class GlassBadge(QLabel):
                 background-color: {bg};
                 border: 1px solid {border};
                 border-radius: 4px;
-                padding: 1px 7px;
+                padding: 1px 8px;
                 font-family: {FONT_FAMILY_MONO};
                 font-size: 9px;
                 font-weight: 700;
-                letter-spacing: 0.4px;
+                letter-spacing: 0.3px;
             }}
         """)
+        # Ensure minimum width covers label text and padding to prevent clipping
+        self.setFont(QFont("Menlo", 9, QFont.Bold))
+        fm = self.fontMetrics()
+        req_w = fm.horizontalAdvance(self.text()) + 24
+        self.setMinimumWidth(req_w)
 
     def _resolve_colors(self):
         cat = self.category.lower()
@@ -278,19 +340,29 @@ class GlassBadge(QLabel):
 # ---------------------------------------------------------------------------
 
 class AmbientBackdrop(QWidget):
-    """Deep obsidian background with soft ambient sapphire/violet radial reflections."""
+    """Deep obsidian or clean soft slate background with subtle ambient radial reflections."""
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.fillRect(self.rect(), QColor(MATERIALS.background))
-        for center, radius, color in (
-            (QPointF(self.width() * 0.90, self.height() * 0.05), 560, QColor(14, 28, 48, 30)),
-            (QPointF(self.width() * 0.05, self.height() * 0.95), 480, QColor(24, 18, 46, 24)),
-        ):
-            gradient = QRadialGradient(center, radius)
-            gradient.setColorAt(0, color)
-            gradient.setColorAt(1, QColor(color.red(), color.green(), color.blue(), 0))
-            painter.fillRect(self.rect(), gradient)
+        if GlisseMaterial.is_light_mode:
+            for center, radius, color in (
+                (QPointF(self.width() * 0.90, self.height() * 0.05), 560, QColor(224, 242, 254, 75)),
+                (QPointF(self.width() * 0.05, self.height() * 0.95), 480, QColor(238, 242, 255, 65)),
+            ):
+                gradient = QRadialGradient(center, radius)
+                gradient.setColorAt(0, color)
+                gradient.setColorAt(1, QColor(color.red(), color.green(), color.blue(), 0))
+                painter.fillRect(self.rect(), gradient)
+        else:
+            for center, radius, color in (
+                (QPointF(self.width() * 0.90, self.height() * 0.05), 560, QColor(14, 28, 48, 30)),
+                (QPointF(self.width() * 0.05, self.height() * 0.95), 480, QColor(24, 18, 46, 24)),
+            ):
+                gradient = QRadialGradient(center, radius)
+                gradient.setColorAt(0, color)
+                gradient.setColorAt(1, QColor(color.red(), color.green(), color.blue(), 0))
+                painter.fillRect(self.rect(), gradient)
         painter.end()
 
 
@@ -397,26 +469,36 @@ class GlassNavList(QListWidget):
         # 1. Subtle hover capsule on inactive row
         if self._hover_row >= 0 and self._hover_row != self.currentRow():
             hover_rect = QRectF(6, self._hover_y, self.viewport().width() - 12, self._hover_h)
-            painter.setPen(QPen(QColor(255, 255, 255, 14), 1))
-            painter.setBrush(QColor(22, 30, 42, 110))
+            if GlisseMaterial.is_light_mode:
+                painter.setPen(QPen(QColor(203, 213, 225, 160), 1))
+                painter.setBrush(QColor(241, 245, 249, 200))
+            else:
+                painter.setPen(QPen(QColor(255, 255, 255, 14), 1))
+                painter.setBrush(QColor(22, 30, 42, 110))
             painter.drawRoundedRect(hover_rect, 6, 6)
 
         # 2. Active Liquid Glass capsule pill behind selected item
         if self.currentItem() is not None and self._indicator_y >= 0:
             active_rect = QRectF(6, self._indicator_y, self.viewport().width() - 12, self._indicator_h)
 
-            # Gradient fill on graphite base
             fill_grad = QLinearGradient(active_rect.topLeft(), active_rect.bottomLeft())
-            fill_grad.setColorAt(0.0, QColor(24, 34, 48, 235))
-            fill_grad.setColorAt(1.0, QColor(14, 20, 30, 225))
-            painter.setBrush(fill_grad)
+            if GlisseMaterial.is_light_mode:
+                fill_grad.setColorAt(0.0, QColor(224, 242, 254, 245))
+                fill_grad.setColorAt(1.0, QColor(186, 230, 253, 235))
+                border_color = QColor(2, 132, 199, 160)
+                specular_color = QColor(255, 255, 255, 240)
+            else:
+                fill_grad.setColorAt(0.0, QColor(24, 34, 48, 235))
+                fill_grad.setColorAt(1.0, QColor(14, 20, 30, 225))
+                border_color = QColor(56, 189, 248, 80)
+                specular_color = QColor(255, 255, 255, 34)
 
-            # Restrained cyan glass border
-            painter.setPen(QPen(QColor(56, 189, 248, 80), 1))
+            painter.setBrush(fill_grad)
+            painter.setPen(QPen(border_color, 1))
             painter.drawRoundedRect(active_rect, 6, 6)
 
             # Top glass highlight reflection
-            highlight_pen = QPen(QColor(255, 255, 255, 34), 1)
+            highlight_pen = QPen(specular_color, 1)
             painter.setPen(highlight_pen)
             painter.drawLine(
                 int(active_rect.left() + 6), int(active_rect.top() + 1),

@@ -6,7 +6,7 @@ from datetime import datetime
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtWidgets import (
     QComboBox, QFrame, QHBoxLayout, QLabel, QListWidget, QListWidgetItem,
-    QPushButton, QVBoxLayout, QWidget,
+    QProgressBar, QPushButton, QVBoxLayout, QWidget,
 )
 
 from desktop.widgets.glass import AnimationManager, GlassEvidenceCard
@@ -142,15 +142,22 @@ class LiveAgentActivity(GlassEvidenceCard):
         title.setObjectName("sectionEyebrow")
         self.summary = QLabel("No execution history loaded.")
         self.summary.setObjectName("quietMeta")
-        self.toggle = QPushButton("Hide agent details")
+        self.toggle = QPushButton("Show agent details")
         self.toggle.setCheckable(True)
-        self.toggle.setChecked(True)
+        self.toggle.setChecked(False)
         self.toggle.toggled.connect(self._set_expanded)
         header.addWidget(title)
         header.addStretch(1)
         header.addWidget(self.summary)
         header.addWidget(self.toggle)
         root.addLayout(header)
+        self.progress_bar = QProgressBar()
+        self.progress_bar.setRange(0, len(AGENT_ROLES))
+        self.progress_bar.setValue(0)
+        self.progress_bar.setTextVisible(False)
+        self.progress_bar.setFixedHeight(4)
+        self.progress_bar.hide()
+        root.addWidget(self.progress_bar)
         self.details = QWidget()
         details_layout = QVBoxLayout(self.details)
         details_layout.setContentsMargins(0, 0, 0, 0)
@@ -160,7 +167,7 @@ class LiveAgentActivity(GlassEvidenceCard):
             node = AgentExecutionNode(agent_name, responsibility)
             self.nodes[agent_name] = node
             details_layout.addWidget(node)
-        self.details.show()
+        self.details.hide()
         root.addWidget(self.details)
 
     def set_reduced_motion(self, enabled):
@@ -174,6 +181,9 @@ class LiveAgentActivity(GlassEvidenceCard):
     def begin_run(self, run_id):
         for node in self.nodes.values():
             node.reset()
+        self._done_agents = set()
+        self.progress_bar.setValue(0)
+        self.progress_bar.show()
         self.summary.setText(f"RUNNING · {run_id[:8]}")
 
     def apply_execution_event(self, record):
@@ -185,6 +195,8 @@ class LiveAgentActivity(GlassEvidenceCard):
         if not node:
             if record.get("event_type", "").startswith("run_"):
                 self.summary.setText(f"{record.get('status', '').upper()} · {record.get('run_id', '')[:8]}")
+                if record.get("status") in ("completed", "failed", "cancelled"):
+                    self.progress_bar.setValue(len(self._done_agents) or len(AGENT_ROLES))
             return
         node.apply({
             "status": record.get("status"),
@@ -197,14 +209,21 @@ class LiveAgentActivity(GlassEvidenceCard):
         if record.get("event_type") == "agent_started":
             self.summary.setText(f"RUNNING · {agent_name}")
         elif record.get("event_type") in ("agent_completed", "agent_failed", "agent_skipped"):
+            if hasattr(self, "_done_agents"):
+                self._done_agents.add(agent_name)
+                self.progress_bar.setValue(len(self._done_agents))
             self.summary.setText(f"{record.get('status', '').upper()} · {agent_name}")
 
     def load_run(self, run, executions):
         self.begin_run(run["id"])
         for execution in executions:
-            node = self.nodes.get(execution.get("agent_name"))
+            name = execution.get("agent_name")
+            node = self.nodes.get(name)
             if node:
                 node.apply(execution)
+                if execution.get("status") in ("completed", "failed", "skipped"):
+                    self._done_agents.add(name)
+        self.progress_bar.setValue(len(self._done_agents))
         self.summary.setText(f"{run['status'].upper()} · RUN {run['run_number']}")
 
 

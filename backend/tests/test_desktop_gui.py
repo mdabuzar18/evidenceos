@@ -37,6 +37,8 @@ def test_window_resizing_and_no_clipping(qapp):
         assert splitter.width() <= window.stack.width()
         assert splitter.widget(0).width() + splitter.widget(1).width() <= splitter.width()
         assert alerts.btn_investigate.geometry().right() <= alerts.width()
+        if alerts.event_list.isVisible():
+            assert alerts.event_list.geometry().bottom() <= alerts.btn_refresh.geometry().top()
 
     window.switch_tab(3)
     investigation = window.view_investigation
@@ -227,4 +229,52 @@ def test_evidence_graph_bounds(qapp):
         assert 0 <= nx <= gw, f"Graph node {n['id']} X {nx} exceeded width {gw}"
         assert 0 <= ny <= gh, f"Graph node {n['id']} Y {ny} exceeded height {gh}"
     graph.deleteLater()
+    qapp.processEvents()
+
+
+def test_light_mode_toggle_and_visual_consistency(qapp):
+    from desktop.theme import MATERIALS
+    from desktop.widgets.glass import GlisseMaterial
+
+    window = MainWindow()
+    window.show()
+    qapp.processEvents()
+
+    # Default should be dark mode
+    window.toggle_theme(force_light=False)
+    qapp.processEvents()
+    assert window.is_light_mode is False
+    assert "☀" in window.btn_theme_toggle.text()
+    assert GlisseMaterial.is_light_mode is False
+    assert MATERIALS.text_primary == "#f8fafc"
+
+    # Toggle to Light Mode
+    window.toggle_theme(force_light=True)
+    qapp.processEvents()
+    assert window.is_light_mode is True
+    assert "🌙" in window.btn_theme_toggle.text()
+    assert GlisseMaterial.is_light_mode is True
+    assert MATERIALS.text_primary == "#0f172a"
+    assert GlisseMaterial.TEXT_PRIMARY.name() == "#0f172a"
+    assert window.view_settings.chk_light_mode.isChecked() is True
+
+    # Cycle across all 10 views in light mode to verify no rendering crash or exception
+    for i in range(window.stack.count()):
+        window.switch_tab(i)
+        qapp.processEvents()
+        assert window.stack.currentIndex() == i
+
+    assert window.view_evaluation.lbl_det_metadata.wordWrap() is True
+    assert hasattr(window.view_investigation.agent_activity, "progress_bar")
+
+    # Toggle back to Dark Mode
+    window.toggle_theme(force_light=False)
+    qapp.processEvents()
+    assert window.is_light_mode is False
+    assert GlisseMaterial.is_light_mode is False
+    assert MATERIALS.text_primary == "#f8fafc"
+    assert window.view_settings.chk_light_mode.isChecked() is False
+
+    window.close()
+    window.deleteLater()
     qapp.processEvents()

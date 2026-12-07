@@ -62,6 +62,11 @@ class DatasetsView(QWidget):
         btn_sample2.clicked.connect(lambda: self._on_load_sample("unsw_nb15"))
         h_layout.addWidget(btn_sample2)
 
+        btn_sample_zeek = QPushButton("Load Zeek Log Sample")
+        btn_sample_zeek.setObjectName("quietAction")
+        btn_sample_zeek.clicked.connect(lambda: self._on_load_sample("zeek_conn"))
+        h_layout.addWidget(btn_sample_zeek)
+
         main_layout.addWidget(header_box)
 
         # Splitter: Top = Dataset Inventory; Bottom = Preview & Schema
@@ -301,15 +306,21 @@ class DatasetsView(QWidget):
     def _on_import_csv(self):
         file_path, _ = QFileDialog.getOpenFileName(
             self,
-            "Select Intrusion Detection Dataset CSV",
+            "Select Intrusion Detection Dataset (CSV, Zeek Log, or PCAP)",
             "",
-            "CSV Files (*.csv);;All Files (*)"
+            "Network Telemetry (*.csv *.log *.tsv *.pcap *.pcapng);;CSV Files (*.csv);;Zeek Logs (*.log *.tsv);;Packet Captures (*.pcap *.pcapng);;All Files (*)"
         )
         if not file_path:
             return
 
         try:
-            ds = DatasetService.import_csv_file(file_path)
+            lower = file_path.lower()
+            if lower.endswith((".pcap", ".pcapng")):
+                ds = DatasetService.import_pcap_file(file_path)
+            elif lower.endswith((".log", ".tsv")):
+                ds = DatasetService.import_zeek_log_file(file_path)
+            else:
+                ds = DatasetService.import_csv_file(file_path)
             self.refresh_datasets()
             QMessageBox.information(
                 self,
@@ -317,7 +328,7 @@ class DatasetsView(QWidget):
                 f"Dataset '{ds.name}' imported with {ds.row_count:,} rows and {ds.column_count} columns."
             )
         except Exception as e:
-            QMessageBox.critical(self, "Import Failed", f"Error importing CSV: {str(e)}")
+            QMessageBox.critical(self, "Import Failed", f"Error importing telemetry dataset: {str(e)}")
 
     def _on_load_sample(self, sample_key: str):
         try:

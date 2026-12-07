@@ -33,8 +33,11 @@ class Settings(BaseSettings):
     REPORT_DIR: str = os.path.join(BASE_DIR, "artifacts", "reports")
 
     # AI / LLM Configuration
+    AI_PROVIDER: str = "local"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-2.5-flash"
+    OLLAMA_BASE_URL: str = "http://localhost:11434/v1"
+    OLLAMA_MODEL: str = "llama3.2"
     USE_LOCAL_FALLBACK: bool = True
 
     # ScamAdviser Domain Reputation Intelligence

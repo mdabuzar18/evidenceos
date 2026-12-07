@@ -5,9 +5,9 @@ from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QGroupBox,
     QTableWidget, QTableWidgetItem, QHeaderView, QPushButton,
     QComboBox, QProgressBar, QMessageBox, QSplitter, QFrame,
-    QSizePolicy, QScrollArea,
+    QSizePolicy, QScrollArea, QTabWidget,
 )
-from PySide6.QtCore import Qt, QThreadPool
+from PySide6.QtCore import Qt, QThreadPool, Signal
 from PySide6.QtGui import QColor
 
 from app.database.session import SessionLocal
@@ -16,10 +16,13 @@ from desktop.services.explainability_service import ExplainabilityService
 from desktop.services.model_service import ModelService
 from desktop.widgets.chart_widgets import HorizontalBarChart
 from desktop.widgets.glass import GlassInspectorPanel, GlassEvidenceCard, GlassBadge
+from desktop.theme import MATERIALS
 from desktop.workers import AsyncWorker
 
 
 class ExplainabilityView(QWidget):
+    job_status_changed = Signal(object)
+
     """
     SHAP Feature Attribution & Model Explainability Engine.
     Interprets detection model decisions on actual alert flow records.
@@ -102,23 +105,23 @@ class ExplainabilityView(QWidget):
         meta_layout.addWidget(self.lbl_meta_model)
 
         self.lbl_meta_record = QLabel("Target: —")
-        self.lbl_meta_record.setStyleSheet("font-family: monospace; font-size: 9px; color: #cbd5e1;")
+        self.lbl_meta_record.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.text_secondary};")
         meta_layout.addWidget(self.lbl_meta_record)
 
         self.lbl_meta_pred_val = QLabel("Prediction: —")
-        self.lbl_meta_pred_val.setStyleSheet("font-family: monospace; font-size: 9px; color: #10b981; font-weight: bold;")
+        self.lbl_meta_pred_val.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.hypothesis_supported}; font-weight: bold;")
         meta_layout.addWidget(self.lbl_meta_pred_val)
 
         self.lbl_meta_confidence = QLabel("Confidence: —")
-        self.lbl_meta_confidence.setStyleSheet("font-family: monospace; font-size: 9px; color: #a78bfa;")
+        self.lbl_meta_confidence.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.violet_ai};")
         meta_layout.addWidget(self.lbl_meta_confidence)
 
         self.lbl_meta_method = QLabel("Method: Not Evaluated")
-        self.lbl_meta_method.setStyleSheet("font-family: monospace; font-size: 9px; color: #94a3b8;")
+        self.lbl_meta_method.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.text_muted};")
         meta_layout.addWidget(self.lbl_meta_method)
 
         self.lbl_meta_samples = QLabel("Samples: 0")
-        self.lbl_meta_samples.setStyleSheet("font-family: monospace; font-size: 9px; color: #94a3b8;")
+        self.lbl_meta_samples.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.text_muted};")
         meta_layout.addWidget(self.lbl_meta_samples)
 
         main_layout.addWidget(self.card_meta)
@@ -127,7 +130,8 @@ class ExplainabilityView(QWidget):
         self.lbl_disclaimer = QLabel(
             "Methodological Rigor: Feature attributions represent marginal additive contributions to model predictions (Shapley additive explanations), NOT verified empirical or causal proof."
         )
-        self.lbl_disclaimer.setStyleSheet("color: #38bdf8; font-size: 9px; font-family: monospace; background: #081a2e; border: 1px solid #0284c7; border-radius: 4px; padding: 4px 8px;")
+        self.lbl_disclaimer.setWordWrap(True)
+        self.lbl_disclaimer.setStyleSheet(f"color: {MATERIALS.accent}; font-size: 9px; font-family: monospace; background: {MATERIALS.canvas}; border: 1px solid {MATERIALS.accent}; border-radius: 4px; padding: 4px 8px;")
         main_layout.addWidget(self.lbl_disclaimer)
 
         self.progress_bar = QProgressBar()
@@ -139,13 +143,14 @@ class ExplainabilityView(QWidget):
         # -------------------------------------------------------------
         # Main Splitter: Global Feature Importance vs Local Instance Attribution
         # -------------------------------------------------------------
-        splitter = QSplitter(Qt.Horizontal)
+        self.splitter = QSplitter(Qt.Horizontal)
+        splitter = self.splitter
         splitter.setHandleWidth(6)
-        splitter.setStyleSheet("QSplitter::handle { background: #1a2333; } QSplitter::handle:hover { background: #38bdf8; }")
+        splitter.setStyleSheet(f"QSplitter::handle {{ background: {MATERIALS.edge_border}; }} QSplitter::handle:hover {{ background: {MATERIALS.accent}; }}")
 
         # Left Box: Global Feature Importance
         self.left_box = QGroupBox("Global Feature Importance (Mean |SHAP| Value)")
-        self.left_box.setStyleSheet("QGroupBox { font-family: monospace; font-size: 10px; font-weight: bold; color: #cbd5e1; }")
+        self.left_box.setStyleSheet(f"QGroupBox {{ font-family: monospace; font-size: 10px; font-weight: bold; color: {MATERIALS.text_primary}; }}")
         left_layout = QVBoxLayout(self.left_box)
         left_layout.setContentsMargins(8, 6, 8, 8)
         left_layout.setSpacing(6)
@@ -166,8 +171,8 @@ class ExplainabilityView(QWidget):
         splitter.addWidget(self.left_box)
 
         # Right Box: Local Instance Attribution for Selected Alert
-        self.right_box = QGroupBox("Instance-Level Prediction Breakdown")
-        self.right_box.setStyleSheet("QGroupBox { font-family: monospace; font-size: 10px; font-weight: bold; color: #cbd5e1; }")
+        self.right_box = QGroupBox("Instance-Level Prediction Breakdown & Counterfactuals")
+        self.right_box.setStyleSheet(f"QGroupBox {{ font-family: monospace; font-size: 10px; font-weight: bold; color: {MATERIALS.text_primary}; }}")
         right_layout = QVBoxLayout(self.right_box)
         right_layout.setContentsMargins(8, 6, 8, 8)
         right_layout.setSpacing(6)
@@ -175,13 +180,21 @@ class ExplainabilityView(QWidget):
         # Instance Prediction Header Badge
         inst_meta = QHBoxLayout()
         self.lbl_inst_pred = QLabel("Target: No alert selected")
-        self.lbl_inst_pred.setStyleSheet("font-family: monospace; font-size: 10px; color: #38bdf8; font-weight: bold;")
+        self.lbl_inst_pred.setStyleSheet(f"font-family: monospace; font-size: 10px; color: {MATERIALS.accent}; font-weight: bold;")
         inst_meta.addWidget(self.lbl_inst_pred)
         inst_meta.addStretch(1)
         self.lbl_inst_conf = QLabel("Confidence: —")
-        self.lbl_inst_conf.setStyleSheet("font-family: monospace; font-size: 9px; color: #a7f3d0;")
+        self.lbl_inst_conf.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.hypothesis_supported};")
         inst_meta.addWidget(self.lbl_inst_conf)
         right_layout.addLayout(inst_meta)
+
+        self.tabs_instance = QTabWidget()
+
+        # Tab 1: SHAP Local Attribution
+        tab_shap = QWidget()
+        ts_layout = QVBoxLayout(tab_shap)
+        ts_layout.setContentsMargins(4, 4, 4, 4)
+        ts_layout.setSpacing(4)
 
         self.table_local = QTableWidget()
         self.table_local.setColumnCount(4)
@@ -198,7 +211,43 @@ class ExplainabilityView(QWidget):
         self.table_local.setColumnWidth(3, 115)
         self.table_local.verticalHeader().setVisible(False)
         self.table_local.setAlternatingRowColors(True)
-        right_layout.addWidget(self.table_local, 1)
+        ts_layout.addWidget(self.table_local)
+        self.tabs_instance.addTab(tab_shap, "SHAP Attribution")
+
+        # Tab 2: Counterfactual Explainability (CF-XAI)
+        tab_cf = QWidget()
+        tcf_layout = QVBoxLayout(tab_cf)
+        tcf_layout.setContentsMargins(4, 4, 4, 4)
+        tcf_layout.setSpacing(4)
+
+        self.lbl_cf_insight = QLabel("Select an alert and compute explanations to evaluate actionable counterfactual perturbations.")
+        self.lbl_cf_insight.setWordWrap(True)
+        self.lbl_cf_insight.setStyleSheet(f"color: {MATERIALS.accent}; font-size: 9px; font-family: monospace; background: {MATERIALS.canvas}; border: 1px solid {MATERIALS.accent}; border-radius: 3px; padding: 5px 8px;")
+        tcf_layout.addWidget(self.lbl_cf_insight)
+
+        self.table_counterfactual = QTableWidget()
+        self.table_counterfactual.setColumnCount(5)
+        self.table_counterfactual.setHorizontalHeaderLabels([
+            "Actionable Feature", "Observed Value", "Target Value (BENIGN)", "Required Delta", "Action Direction"
+        ])
+        cf_h = self.table_counterfactual.horizontalHeader()
+        cf_h.setFixedHeight(24)
+        cf_h.setStyleSheet("QHeaderView { border: 0; padding: 0; margin: 0; font-size: 9px; }")
+        cf_h.setSectionResizeMode(0, QHeaderView.Stretch)
+        cf_h.setSectionResizeMode(1, QHeaderView.Interactive)
+        cf_h.setSectionResizeMode(2, QHeaderView.Interactive)
+        cf_h.setSectionResizeMode(3, QHeaderView.Interactive)
+        cf_h.setSectionResizeMode(4, QHeaderView.Interactive)
+        self.table_counterfactual.setColumnWidth(1, 100)
+        self.table_counterfactual.setColumnWidth(2, 120)
+        self.table_counterfactual.setColumnWidth(3, 100)
+        self.table_counterfactual.setColumnWidth(4, 150)
+        self.table_counterfactual.verticalHeader().setVisible(False)
+        self.table_counterfactual.setAlternatingRowColors(True)
+        tcf_layout.addWidget(self.table_counterfactual)
+        self.tabs_instance.addTab(tab_cf, "Counterfactual (CF-XAI)")
+
+        right_layout.addWidget(self.tabs_instance, 1)
 
         splitter.addWidget(self.right_box)
         splitter.setStretchFactor(0, 1)
@@ -206,6 +255,21 @@ class ExplainabilityView(QWidget):
         splitter.setSizes([450, 450])
 
         main_layout.addWidget(splitter, 1)
+
+    def update_theme(self):
+        self.lbl_meta_record.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.text_secondary};")
+        self.lbl_meta_pred_val.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.hypothesis_supported}; font-weight: bold;")
+        self.lbl_meta_confidence.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.violet_ai};")
+        self.lbl_meta_method.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.text_muted};")
+        self.lbl_meta_samples.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.text_muted};")
+        self.lbl_disclaimer.setStyleSheet(f"color: {MATERIALS.accent}; font-size: 9px; font-family: monospace; background: {MATERIALS.canvas}; border: 1px solid {MATERIALS.accent}; border-radius: 4px; padding: 4px 8px;")
+        self.splitter.setStyleSheet(f"QSplitter::handle {{ background: {MATERIALS.edge_border}; }} QSplitter::handle:hover {{ background: {MATERIALS.accent}; }}")
+        self.left_box.setStyleSheet(f"QGroupBox {{ font-family: monospace; font-size: 10px; font-weight: bold; color: {MATERIALS.text_primary}; }}")
+        self.right_box.setStyleSheet(f"QGroupBox {{ font-family: monospace; font-size: 10px; font-weight: bold; color: {MATERIALS.text_primary}; }}")
+        self.lbl_inst_pred.setStyleSheet(f"font-family: monospace; font-size: 10px; color: {MATERIALS.accent}; font-weight: bold;")
+        self.lbl_inst_conf.setStyleSheet(f"font-family: monospace; font-size: 9px; color: {MATERIALS.hypothesis_supported};")
+        self.lbl_cf_insight.setStyleSheet(f"color: {MATERIALS.accent}; font-size: 9px; font-family: monospace; background: {MATERIALS.canvas}; border: 1px solid {MATERIALS.accent}; border-radius: 3px; padding: 5px 8px;")
+        self.chart_global.update()
 
     def refresh_models(self):
         """Refreshes available models and persisted alerts from SQLite."""
@@ -231,6 +295,20 @@ class ExplainabilityView(QWidget):
         elif self.combo_alerts.count() == 0:
             self.lbl_inst_pred.setText("No alert records available to inspect.")
 
+    def _run_dual_explanation(self, model_id: str, alert_id: Optional[str]) -> Dict[str, Any]:
+        res = ExplainabilityService.compute_shap_explanations(
+            model_id=model_id,
+            alert_id=alert_id,
+            sample_size=40,
+        )
+        if alert_id:
+            try:
+                cf = ExplainabilityService.compute_counterfactual(model_id=model_id, alert_id=alert_id)
+                res["counterfactual"] = cf
+            except Exception as e:
+                res["counterfactual"] = {"error": str(e)}
+        return res
+
     def _on_compute_shap(self):
         model_id = self.combo_models.currentData()
         if not model_id:
@@ -240,12 +318,12 @@ class ExplainabilityView(QWidget):
         alert_id = self.combo_alerts.currentData()
         self.btn_explain.setEnabled(False)
         self.progress_bar.setVisible(True)
+        self.job_status_changed.emit("COMPUTING SHAP")
 
         worker = AsyncWorker(
-            ExplainabilityService.compute_shap_explanations,
+            self._run_dual_explanation,
             model_id=model_id,
             alert_id=alert_id,
-            sample_size=40,
         )
         worker.signals.finished.connect(self._on_shap_finished)
         worker.signals.error.connect(self._on_shap_error)
@@ -254,6 +332,7 @@ class ExplainabilityView(QWidget):
     def _on_shap_finished(self, result: Dict[str, Any]):
         self.btn_explain.setEnabled(True)
         self.progress_bar.setVisible(False)
+        self.job_status_changed.emit(None)
 
         method = result.get("method", "SHAP")
         is_genuine = result.get("is_genuine_shap", False)
@@ -330,15 +409,58 @@ class ExplainabilityView(QWidget):
             self.table_local.setItem(r_idx, 2, item_s)
             self.table_local.setItem(r_idx, 3, item_i)
 
+        # Populate Counterfactual Analysis (CF-XAI) Tab
+        cf_data = result.get("counterfactual", {})
+        if "error" in cf_data:
+            self.lbl_cf_insight.setText(f"Counterfactual calculation unavailable: {cf_data['error']}")
+            self.table_counterfactual.setRowCount(0)
+        elif cf_data:
+            target_cls = cf_data.get("target_class", "BENIGN")
+            is_already = cf_data.get("is_already_target", False)
+            insight = cf_data.get("forensic_insight", "")
+            dist = cf_data.get("distance_metric", 0.0)
+
+            if is_already:
+                self.lbl_cf_insight.setText(f"✓ Target Class: {target_cls} | Distance: 0.00 — Flow telemetry already sits inside the {target_cls} boundary.")
+            else:
+                self.lbl_cf_insight.setText(f"🎯 Target Boundary: {target_cls} | Perturbation Distance: {dist:.2f} — {insight}")
+
+            shifts = cf_data.get("perturbations", [])
+            self.table_counterfactual.setRowCount(len(shifts))
+            for idx, s in enumerate(shifts):
+                feat_item = QTableWidgetItem(s["feature"])
+                feat_item.setForeground(QColor("#f8fafc"))
+
+                orig_item = QTableWidgetItem(f"{s['original_value']:,.2f}")
+                orig_item.setForeground(QColor("#94a3b8"))
+
+                cf_item = QTableWidgetItem(f"{s['counterfactual_value']:,.2f}")
+                cf_item.setForeground(QColor("#38bdf8"))
+
+                delta_val = s["delta"]
+                delta_str = f"{delta_val:+,.2f}"
+                delta_item = QTableWidgetItem(delta_str)
+                delta_item.setForeground(QColor("#f43f5e" if delta_val > 0 else "#10b981"))
+
+                dir_item = QTableWidgetItem(s.get("direction", "").replace("_", " ").title())
+                dir_item.setForeground(QColor("#a78bfa"))
+
+                self.table_counterfactual.setItem(idx, 0, feat_item)
+                self.table_counterfactual.setItem(idx, 1, orig_item)
+                self.table_counterfactual.setItem(idx, 2, cf_item)
+                self.table_counterfactual.setItem(idx, 3, delta_item)
+                self.table_counterfactual.setItem(idx, 4, dir_item)
+
         QMessageBox.information(
             self,
-            "Attribution Complete",
-            f"Successfully computed attributions using {method}.\n"
+            "Attribution & Counterfactual Complete",
+            f"Successfully computed SHAP attributions and Counterfactual analysis using {method}.\n"
             f"Target: {alert_uid}\nPrediction: {pred_class}"
         )
 
     def _on_shap_error(self, err_msg: str):
         self.btn_explain.setEnabled(True)
         self.progress_bar.setVisible(False)
+        self.job_status_changed.emit(None)
         self.lbl_method_badge.set_badge("✕ ATTRIBUTION FAILED", category="severity", variant="critical")
         QMessageBox.warning(self, "Attribution Error", f"SHAP calculation could not be completed:\n{err_msg}")

@@ -1,5 +1,1111 @@
 [
   {
+    "id": "EXP-1796235743",
+    "timestamp": "2026-12-02T18:22:23.628811+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.0,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795029334",
+    "timestamp": "2026-11-18T19:15:34.796536+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.0,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795023449",
+    "timestamp": "2026-11-18T17:37:29.696610+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.3,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795021317",
+    "timestamp": "2026-11-18T17:01:57.033258+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.0,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795015982",
+    "timestamp": "2026-11-18T15:33:02.909829+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.4,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795014847",
+    "timestamp": "2026-11-18T15:14:07.869590+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.1,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795012365",
+    "timestamp": "2026-11-18T14:32:45.353628+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.1,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.9,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795011227",
+    "timestamp": "2026-11-18T14:13:47.404859+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.0,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795009942",
+    "timestamp": "2026-11-18T13:52:22.595686+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.3,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.9,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795009812",
+    "timestamp": "2026-11-18T13:50:12.680719+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.4,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 86.1,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795008782",
+    "timestamp": "2026-11-18T13:33:02.425031+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.2,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795008695",
+    "timestamp": "2026-11-18T13:31:35.060015+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.2,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.9,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1795007894",
+    "timestamp": "2026-11-18T13:18:14.803114+00:00",
+    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
+    "dataset_sha256": null,
+    "model_name": "Random Forest IDS Baseline",
+    "model_algorithm": "random_forest",
+    "sample_size": 2,
+    "random_seed": 42,
+    "duration_ms": 513.2,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 2,
+        "mean_latency_ms": 85.9,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 2,
+        "mean_latency_ms": 85.5,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 2,
+        "mean_latency_ms": 85.6,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 2,
+        "mean_latency_ms": 85.4,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 2,
+        "unresolved_count": 4,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
+    "id": "EXP-1794376039",
+    "timestamp": "2026-11-11T05:47:19.723809+00:00",
+    "dataset_name": "UNSW-NB15_2.csv",
+    "dataset_sha256": "6130ad02873cc6069ae695cf2844f2e8c2e9a9a1b7532dd82ab8f202757cacf8",
+    "model_name": "Logistic Regression IDS (C=1.5)",
+    "model_algorithm": "logistic_regression",
+    "sample_size": 3,
+    "random_seed": 42,
+    "duration_ms": 516.2,
+    "results": [
+      {
+        "variant": "Full 10-Agent Workflow",
+        "variant_key": "full_workflow",
+        "sample_count": 3,
+        "mean_latency_ms": 87.3,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 1,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Contextual Questions",
+        "variant_key": "no_questions",
+        "sample_count": 3,
+        "mean_latency_ms": 85.8,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 1,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 4.0
+      },
+      {
+        "variant": "w/o Investigation Planning",
+        "variant_key": "no_planning",
+        "sample_count": 3,
+        "mean_latency_ms": 86.0,
+        "mean_evidence_count": 6.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 1,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Traffic-Only Evidence",
+        "variant_key": "traffic_only",
+        "sample_count": 3,
+        "mean_latency_ms": 85.7,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 1,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "Topology-Only Evidence",
+        "variant_key": "topology_only",
+        "sample_count": 3,
+        "mean_latency_ms": 85.7,
+        "mean_evidence_count": 2.0,
+        "resolution_rate_pct": 0.0,
+        "supported_count": 0,
+        "unresolved_count": 9,
+        "mean_completeness_rating": 5.0
+      },
+      {
+        "variant": "w/o Explanation Review",
+        "variant_key": "no_review",
+        "sample_count": 3,
+        "mean_latency_ms": 85.7,
+        "mean_evidence_count": 4.0,
+        "resolution_rate_pct": 33.3,
+        "supported_count": 1,
+        "unresolved_count": 6,
+        "mean_completeness_rating": 2.0
+      }
+    ]
+  },
+  {
     "id": "EXP-1793816426",
     "timestamp": "2026-11-04T18:20:26.194703+00:00",
     "dataset_name": "CICIDS2017 Benchmark Flow Capture",
@@ -465,1112 +1571,6 @@
         "variant_key": "no_review",
         "sample_count": 2,
         "mean_latency_ms": 85.5,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793812717",
-    "timestamp": "2026-11-04T17:18:37.471904+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.4,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.7,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793812638",
-    "timestamp": "2026-11-04T17:17:18.844812+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.1,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.9,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793812453",
-    "timestamp": "2026-11-04T17:14:13.894010+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.3,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 86.0,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793812331",
-    "timestamp": "2026-11-04T17:12:11.215317+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.1,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793811908",
-    "timestamp": "2026-11-04T17:05:08.161676+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.1,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793811696",
-    "timestamp": "2026-11-04T17:01:36.274973+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.1,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.9,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793808517",
-    "timestamp": "2026-11-04T16:08:37.065093+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.7,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 86.0,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.7,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.7,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793806952",
-    "timestamp": "2026-11-04T15:42:32.209596+00:00",
-    "dataset_name": "UNSW-NB15_2.csv",
-    "dataset_sha256": "6130ad02873cc6069ae695cf2844f2e8c2e9a9a1b7532dd82ab8f202757cacf8",
-    "model_name": "Pytest Logistic Regression Baseline",
-    "model_algorithm": "logistic_regression",
-    "sample_size": 3,
-    "random_seed": 42,
-    "duration_ms": 516.9,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 3,
-        "mean_latency_ms": 87.1,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 1,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 3,
-        "mean_latency_ms": 86.0,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 1,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 3,
-        "mean_latency_ms": 86.4,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 1,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 3,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 1,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 3,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 9,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 3,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 1,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793805856",
-    "timestamp": "2026-11-04T15:24:16.759196+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.0,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793804804",
-    "timestamp": "2026-11-04T15:06:44.504863+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.4,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.9,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793804430",
-    "timestamp": "2026-11-04T15:00:30.950042+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.4,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.5,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.7,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793802698",
-    "timestamp": "2026-11-04T14:31:38.157949+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.1,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.9,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793802626",
-    "timestamp": "2026-11-04T14:30:26.909355+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.1,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.9,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 2.0
-      }
-    ]
-  },
-  {
-    "id": "EXP-1793776662",
-    "timestamp": "2026-11-04T07:17:42.288641+00:00",
-    "dataset_name": "CICIDS2017 Benchmark Flow Capture",
-    "dataset_sha256": null,
-    "model_name": "Random Forest IDS Baseline",
-    "model_algorithm": "random_forest",
-    "sample_size": 2,
-    "random_seed": 42,
-    "duration_ms": 513.0,
-    "results": [
-      {
-        "variant": "Full 10-Agent Workflow",
-        "variant_key": "full_workflow",
-        "sample_count": 2,
-        "mean_latency_ms": 85.8,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Contextual Questions",
-        "variant_key": "no_questions",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 4.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 4.0
-      },
-      {
-        "variant": "w/o Investigation Planning",
-        "variant_key": "no_planning",
-        "sample_count": 2,
-        "mean_latency_ms": 85.6,
-        "mean_evidence_count": 6.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Traffic-Only Evidence",
-        "variant_key": "traffic_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 33.3,
-        "supported_count": 2,
-        "unresolved_count": 4,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "Topology-Only Evidence",
-        "variant_key": "topology_only",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
-        "mean_evidence_count": 2.0,
-        "resolution_rate_pct": 0.0,
-        "supported_count": 0,
-        "unresolved_count": 6,
-        "mean_completeness_rating": 5.0
-      },
-      {
-        "variant": "w/o Explanation Review",
-        "variant_key": "no_review",
-        "sample_count": 2,
-        "mean_latency_ms": 85.4,
         "mean_evidence_count": 4.0,
         "resolution_rate_pct": 33.3,
         "supported_count": 2,

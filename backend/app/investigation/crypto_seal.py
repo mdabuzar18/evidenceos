@@ -5,9 +5,11 @@ for EVIDENCEOS incident reports under RFC 4998 digital evidence preservation sta
 """
 
 import base64
+import hashlib
 import json
 import os
-from typing import Any, Dict, Optional, Tuple
+import zipfile
+from typing import Any, Dict, List, Optional, Tuple
 from cryptography.hazmat.primitives.asymmetric import ed25519
 from cryptography.hazmat.primitives import serialization
 
@@ -92,3 +94,74 @@ class Ed25519CustodySigner:
             return True
         except Exception:
             return False
+
+
+def verify_vault_archive(zip_path: str) -> Dict[str, Any]:
+    """
+    Verifies a certified EVIDENCEOS forensic vault ZIP archive against its embedded
+    `manifest.sha256` and any Ed25519 custody seal present in archived JSON dossiers.
+    """
+    if not os.path.isfile(zip_path):
+        raise FileNotFoundError(f"Vault archive not found: {zip_path}")
+
+    verified_files: List[str] = []
+    tampered_files: List[str] = []
+    missing_files: List[str] = []
+    custody_seals_checked = 0
+    custody_seals_valid = 0
+
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        names = set(zf.namelist())
+        if "manifest.sha256" not in names:
+            return {
+                "valid": False,
+                "reason": "Missing manifest.sha256 in archive.",
+                "verified_files": [],
+                "tampered_files": [],
+                "missing_files": ["manifest.sha256"],
+                "custody_seals_checked": 0,
+                "custody_seals_valid": 0,
+            }
+
+        manifest_raw = zf.read("manifest.sha256").decode("utf-8", errors="replace")
+        for line in manifest_raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split(None, 1)
+            if len(parts) != 2:
+                continue
+            expected_hash, fname = parts[0].lower(), parts[1].strip()
+            if fname not in names:
+                missing_files.append(fname)
+                continue
+            actual_hash = hashlib.sha256(zf.read(fname)).hexdigest().lower()
+            if actual_hash == expected_hash:
+                verified_files.append(fname)
+            else:
+                tampered_files.append(fname)
+
+        # Also check any JSON dossier Ed25519 custody_seal if present
+        for fname in sorted(names):
+            if fname.endswith(".json"):
+                try:
+                    payload = json.loads(zf.read(fname).decode("utf-8"))
+                    seal = payload.get("custody_seal") if isinstance(payload, dict) else None
+                    if isinstance(seal, dict) and seal.get("signature_b64") and seal.get("public_key_b64"):
+                        custody_seals_checked += 1
+                        report_body = {k: v for k, v in payload.items() if k != "custody_seal"}
+                        if Ed25519CustodySigner.verify_dossier(report_body, seal["signature_b64"], seal["public_key_b64"]):
+                            custody_seals_valid += 1
+                except Exception:
+                    pass
+
+    all_ok = bool(verified_files) and not tampered_files and not missing_files
+    return {
+        "valid": all_ok,
+        "reason": "All archived artifacts match manifest.sha256." if all_ok else "Integrity check failed.",
+        "verified_files": verified_files,
+        "tampered_files": tampered_files,
+        "missing_files": missing_files,
+        "custody_seals_checked": custody_seals_checked,
+        "custody_seals_valid": custody_seals_valid,
+    }

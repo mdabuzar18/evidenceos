@@ -10,8 +10,7 @@ from PySide6.QtWidgets import (
     QLineEdit, QPushButton, QCheckBox, QComboBox, QMessageBox, QTextEdit,
     QScrollArea, QFrame, QDialog, QFileDialog, QSizePolicy
 )
-from PySide6.QtCore import Qt
-from PySide6.QtCore import QSettings
+from PySide6.QtCore import Qt, QSettings, Signal
 from PySide6.QtGui import QColor, QFont
 
 from app.core.config import settings
@@ -21,7 +20,7 @@ from app.models.entities import (
     IncidentReport, EvidenceRecord, Finding, AgentExecution
 )
 from desktop.services.platform_service import PlatformService
-from desktop.widgets.glass import GlassEvidenceCard, GlassInspectorPanel, GlassBadge
+from desktop.widgets.glass import GlassEvidenceCard, GlassInspectorPanel, GlassBadge, GlisseMaterial
 from desktop.theme import MATERIALS
 
 
@@ -35,48 +34,48 @@ class AdvancedAIConfigDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle("EVIDENCEOS · Advanced AI Configuration")
         self.setMinimumSize(520, 380)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #060a12;
-                color: #e2e8f0;
-            }
-            QLabel {
-                color: #94a3b8;
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {MATERIALS.background};
+                color: {MATERIALS.text_primary};
+            }}
+            QLabel {{
+                color: {MATERIALS.text_secondary};
                 font-size: 11px;
-            }
-            QLineEdit, QComboBox {
-                background-color: #0b1120;
-                border: 1px solid #1e293b;
+            }}
+            QLineEdit, QComboBox {{
+                background-color: {MATERIALS.canvas};
+                border: 1px solid {MATERIALS.edge_border};
                 border-radius: 4px;
-                color: #f8fafc;
+                color: {MATERIALS.text_primary};
                 padding: 6px 10px;
                 font-size: 11px;
                 font-family: monospace;
-            }
-            QLineEdit:focus, QComboBox:focus {
-                border-color: #0284c7;
-            }
-            QPushButton {
-                background-color: #0f172a;
-                border: 1px solid #1e293b;
+            }}
+            QLineEdit:focus, QComboBox:focus {{
+                border-color: {MATERIALS.accent};
+            }}
+            QPushButton {{
+                background-color: {MATERIALS.subsurface};
+                border: 1px solid {MATERIALS.edge_border};
                 border-radius: 4px;
-                color: #e2e8f0;
+                color: {MATERIALS.text_primary};
                 padding: 6px 14px;
                 font-size: 11px;
-            }
-            QPushButton:hover {
-                background-color: #1e293b;
-                color: #38bdf8;
-            }
-            QPushButton#actionButton {
+            }}
+            QPushButton:hover {{
+                background-color: {MATERIALS.canvas};
+                color: {MATERIALS.accent};
+            }}
+            QPushButton#actionButton {{
                 background-color: #0284c7;
                 border-color: #0284c7;
                 color: #ffffff;
                 font-weight: bold;
-            }
-            QPushButton#actionButton:hover {
+            }}
+            QPushButton#actionButton:hover {{
                 background-color: #0369a1;
-            }
+            }}
         """)
         self._init_ui()
 
@@ -86,7 +85,7 @@ class AdvancedAIConfigDialog(QDialog):
         layout.setSpacing(14)
 
         title = QLabel("Advanced AI Provider & Fallback Settings")
-        title.setStyleSheet("font-size: 14px; font-weight: bold; color: #f8fafc; font-family: monospace;")
+        title.setStyleSheet(f"font-size: 14px; font-weight: bold; color: {MATERIALS.text_primary}; font-family: monospace;")
         layout.addWidget(title)
 
         desc = QLabel(
@@ -102,7 +101,10 @@ class AdvancedAIConfigDialog(QDialog):
         self.combo_provider = QComboBox()
         self.combo_provider.addItem("Local Deterministic Fallback Engine (Offline / Zero Cloud Egress)", "local")
         self.combo_provider.addItem("Google Gemini Cloud AI (API Key Required)", "gemini")
-        if settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
+        self.combo_provider.addItem("Local Ollama / OpenAI-Compatible Endpoint (Offline LLM)", "ollama")
+        if getattr(settings, "AI_PROVIDER", "") == "ollama":
+            self.combo_provider.setCurrentIndex(2)
+        elif settings.GEMINI_API_KEY and settings.GEMINI_API_KEY.strip():
             self.combo_provider.setCurrentIndex(1)
         else:
             self.combo_provider.setCurrentIndex(0)
@@ -125,11 +127,22 @@ class AdvancedAIConfigDialog(QDialog):
         layout.addLayout(key_layout)
 
         # Model Designation
-        layout.addWidget(QLabel("Model Designation:"))
+        layout.addWidget(QLabel("Model Designation (Gemini or Ollama model):"))
         self.txt_model = QLineEdit()
-        self.txt_model.setText(settings.GEMINI_MODEL or "gemini-2.5-flash")
-        self.txt_model.setPlaceholderText("e.g. gemini-2.5-flash, gemini-2.0-flash")
+        self.txt_model.setText(
+            getattr(settings, "OLLAMA_MODEL", "llama3.2")
+            if getattr(settings, "AI_PROVIDER", "") == "ollama"
+            else (settings.GEMINI_MODEL or "gemini-2.5-flash")
+        )
+        self.txt_model.setPlaceholderText("e.g. gemini-2.5-flash, llama3.2, mistral")
         layout.addWidget(self.txt_model)
+
+        # Local OpenAI-Compatible Endpoint URL
+        layout.addWidget(QLabel("Ollama / OpenAI-Compatible Base URL:"))
+        self.txt_endpoint = QLineEdit()
+        self.txt_endpoint.setText(getattr(settings, "OLLAMA_BASE_URL", "http://localhost:11434/v1"))
+        self.txt_endpoint.setPlaceholderText("http://localhost:11434/v1")
+        layout.addWidget(self.txt_endpoint)
 
         # Fallback Checkbox
         self.chk_fallback = QCheckBox("Enable Local Deterministic Fallback when external provider is unavailable")
@@ -162,9 +175,11 @@ class AdvancedAIConfigDialog(QDialog):
 
     def _on_provider_changed(self, index: int):
         is_gemini = (index == 1)
+        is_ollama = (index == 2)
         self.txt_api_key.setEnabled(is_gemini)
         self.btn_toggle_key.setEnabled(is_gemini)
-        self.txt_model.setEnabled(is_gemini)
+        self.txt_model.setEnabled(is_gemini or is_ollama)
+        self.txt_endpoint.setEnabled(is_ollama)
 
     def _toggle_key_visibility(self):
         if self.txt_api_key.echoMode() == QLineEdit.Password:
@@ -178,15 +193,23 @@ class AdvancedAIConfigDialog(QDialog):
         selected_provider = self.combo_provider.currentData()
         if selected_provider == "local":
             new_key = ""
+        elif selected_provider == "ollama":
+            new_key = ""
         else:
             new_key = self.txt_api_key.text().strip()
 
-        new_model = self.txt_model.text().strip() or "gemini-2.5-flash"
+        new_model = self.txt_model.text().strip() or ("llama3.2" if selected_provider == "ollama" else "gemini-2.5-flash")
+        new_endpoint = self.txt_endpoint.text().strip() or "http://localhost:11434/v1"
         new_fallback = self.chk_fallback.isChecked()
 
         # Update in-memory runtime settings
+        settings.AI_PROVIDER = selected_provider
         settings.GEMINI_API_KEY = new_key
-        settings.GEMINI_MODEL = new_model
+        if selected_provider == "ollama":
+            settings.OLLAMA_MODEL = new_model
+            settings.OLLAMA_BASE_URL = new_endpoint
+        else:
+            settings.GEMINI_MODEL = new_model
         settings.USE_LOCAL_FALLBACK = new_fallback
 
         # Persist safely to root .env file without destroying other lines
@@ -245,38 +268,38 @@ class DetailedDiagnosticsDialog(QDialog):
         self.formatted_text = formatted_text
         self.setWindowTitle("EVIDENCEOS · Detailed Subsystem Diagnostics")
         self.setMinimumSize(700, 560)
-        self.setStyleSheet("""
-            QDialog {
-                background-color: #060a12;
-                color: #e2e8f0;
-            }
-            QTextEdit {
-                background-color: #090e1a;
-                border: 1px solid #1e293b;
+        self.setStyleSheet(f"""
+            QDialog {{
+                background-color: {MATERIALS.background};
+                color: {MATERIALS.text_primary};
+            }}
+            QTextEdit {{
+                background-color: {MATERIALS.canvas};
+                border: 1px solid {MATERIALS.edge_border};
                 border-radius: 4px;
-                color: #cbd5e1;
+                color: {MATERIALS.text_secondary};
                 font-family: monospace;
                 font-size: 11px;
                 padding: 10px;
-            }
-            QPushButton {
-                background-color: #0f172a;
-                border: 1px solid #1e293b;
+            }}
+            QPushButton {{
+                background-color: {MATERIALS.subsurface};
+                border: 1px solid {MATERIALS.edge_border};
                 border-radius: 4px;
-                color: #e2e8f0;
+                color: {MATERIALS.text_primary};
                 padding: 6px 14px;
                 font-size: 11px;
-            }
-            QPushButton:hover {
-                background-color: #1e293b;
-                color: #38bdf8;
-            }
-            QPushButton#actionButton {
+            }}
+            QPushButton:hover {{
+                background-color: {MATERIALS.canvas};
+                color: {MATERIALS.accent};
+            }}
+            QPushButton#actionButton {{
                 background-color: #0284c7;
                 border-color: #0284c7;
                 color: #ffffff;
                 font-weight: bold;
-            }
+            }}
         """)
         self._init_ui()
 
@@ -286,7 +309,7 @@ class DetailedDiagnosticsDialog(QDialog):
         layout.setSpacing(12)
 
         header = QLabel("Full Technical Telemetry & Forensic Environment Dump")
-        header.setStyleSheet("font-size: 13px; font-weight: bold; color: #f8fafc; font-family: monospace;")
+        header.setStyleSheet(f"font-size: 13px; font-weight: bold; color: {MATERIALS.text_primary}; font-family: monospace;")
         layout.addWidget(header)
 
         self.txt_telemetry = QTextEdit()
@@ -345,6 +368,8 @@ class SettingsView(QWidget):
     - 7 Organized Forensic Status Cards with real runtime & DB metrics
     - Detailed Diagnostics viewer & JSON export
     """
+    request_faq = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.last_health_check = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -361,7 +386,6 @@ class SettingsView(QWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet("background: transparent;")
 
         container = QWidget()
         self.main_layout = QVBoxLayout(container)
@@ -476,9 +500,9 @@ class SettingsView(QWidget):
         grid_gsb.setVerticalSpacing(6)
 
         grid_gsb.addWidget(QLabel("Target Endpoint:"), 0, 0)
-        lbl_gsb_ep = QLabel(f"{settings.GOOGLE_SAFE_BROWSING_BASE_URL}/urls:search")
-        lbl_gsb_ep.setStyleSheet("color: #cbd5e1; font-size: 11px; font-weight: bold; font-family: monospace;")
-        grid_gsb.addWidget(lbl_gsb_ep, 1, 0)
+        self.lbl_gsb_ep = QLabel(f"{settings.GOOGLE_SAFE_BROWSING_BASE_URL}/urls:search")
+        self.lbl_gsb_ep.setStyleSheet("color: #cbd5e1; font-size: 11px; font-weight: bold; font-family: monospace;")
+        grid_gsb.addWidget(self.lbl_gsb_ep, 1, 0)
 
         grid_gsb.addWidget(QLabel("Backend Masked API Key:"), 0, 1)
         from app.domains.safebrowsing import GoogleSafeBrowsingProvider
@@ -504,11 +528,11 @@ class SettingsView(QWidget):
         # -------------------------------------------------------------
         action_strip = QHBoxLayout()
         header_v = QVBoxLayout()
-        lbl_diag_title = QLabel("System Diagnostics & Subsystem Health")
-        lbl_diag_title.setStyleSheet("font-size: 13px; font-weight: bold; color: #f8fafc; font-family: monospace;")
+        self.lbl_diag_title = QLabel("System Diagnostics & Subsystem Health")
+        self.lbl_diag_title.setStyleSheet("font-size: 13px; font-weight: bold; color: #f8fafc; font-family: monospace;")
         lbl_diag_sub = QLabel("Real-time telemetry and resource verification across local forensic modules.")
         lbl_diag_sub.setStyleSheet("color: #64748b; font-size: 10px;")
-        header_v.addWidget(lbl_diag_title)
+        header_v.addWidget(self.lbl_diag_title)
         header_v.addWidget(lbl_diag_sub)
         action_strip.addLayout(header_v, stretch=1)
 
@@ -572,6 +596,49 @@ class SettingsView(QWidget):
         cards_grid.setColumnStretch(0, 1)
         cards_grid.setColumnStretch(1, 1)
         self.advanced_diagnostics_layout.addLayout(cards_grid)
+
+        # Forensic Knowledge Base & FAQ Banner
+        self.faq_banner = QFrame()
+        self.faq_banner.setStyleSheet(f"background: #080c14; border: 1px solid #1e293b; border-radius: 6px; padding: 12px 14px;")
+        faq_layout = QHBoxLayout(self.faq_banner)
+        faq_layout.setContentsMargins(12, 10, 12, 10)
+
+        faq_text_v = QVBoxLayout()
+        self.faq_title = QLabel("EVIDENCEOS FORENSIC KNOWLEDGE BASE & DEFENSE FAQ")
+        self.faq_title.setStyleSheet("color: #38bdf8; font-size: 12px; font-weight: bold; font-family: monospace;")
+        self.faq_desc = QLabel("Comprehensive answers covering Threat Intelligence, Zero Data Leakage ML, TreeSHAP Game-Theoretic Attribution, and FRE 902 Dual-Envelope Evidence Custody.")
+        self.faq_desc.setStyleSheet("color: #94a3b8; font-size: 11px;")
+        self.faq_desc.setWordWrap(True)
+        faq_text_v.addWidget(self.faq_title)
+        faq_text_v.addWidget(self.faq_desc)
+        faq_layout.addLayout(faq_text_v, stretch=1)
+
+        self.btn_open_faq = QPushButton("📖  Open Knowledge Base")
+        self.btn_open_faq.setCursor(Qt.PointingHandCursor)
+        self.btn_open_faq.setStyleSheet("""
+            QPushButton {
+                background: #0284c7;
+                border: 1px solid #38bdf8;
+                border-radius: 4px;
+                color: #ffffff;
+                padding: 8px 16px;
+                font-size: 11px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background: #0369a1;
+            }
+        """)
+        self.btn_open_faq.clicked.connect(lambda: self.request_faq.emit())
+        faq_layout.addWidget(self.btn_open_faq)
+        self.main_layout.addWidget(self.faq_banner)
+
+        self.chk_light_mode = QCheckBox("Light Mode (Clean high-contrast daytime interface)")
+        self.chk_light_mode.setChecked(QSettings("EVIDENCEOS", "EVIDENCEOS Forensics").value("appearance/light_mode", False, type=bool))
+        self.chk_light_mode.setAccessibleName("Toggle light mode")
+        self.chk_light_mode.setToolTip("Switch between Dark Obsidian and High-Contrast Light interface modes.")
+        self.main_layout.addWidget(self.chk_light_mode)
+
         self.chk_reduced_motion = QCheckBox("Reduce interface motion (disable animated navigation and hover transitions)")
         self.chk_reduced_motion.setChecked(QSettings("EVIDENCEOS", "EVIDENCEOS Forensics").value("accessibility/reduced_motion", False, type=bool))
         self.chk_reduced_motion.setAccessibleName("Reduce interface motion")
@@ -651,6 +718,66 @@ class SettingsView(QWidget):
             h_layout.addWidget(lbl_v)
 
             card.content_layout.addWidget(row_widget)
+
+    def update_theme(self):
+        is_light = GlisseMaterial.is_light_mode
+        text_primary = "#0f172a" if is_light else "#f8fafc"
+        text_secondary = "#334155" if is_light else "#cbd5e1"
+        text_muted = "#475569" if is_light else "#64748b"
+
+        if hasattr(self, "lbl_active_provider"):
+            self.lbl_active_provider.setStyleSheet(f"color: {text_primary}; font-size: 11px; font-weight: bold; font-family: monospace;")
+        if hasattr(self, "lbl_active_model"):
+            self.lbl_active_model.setStyleSheet(f"color: {text_primary}; font-size: 11px; font-weight: bold; font-family: monospace;")
+        if hasattr(self, "lbl_gsb_ep"):
+            self.lbl_gsb_ep.setStyleSheet(f"color: {text_secondary}; font-size: 11px; font-weight: bold; font-family: monospace;")
+        if hasattr(self, "lbl_gsb_key"):
+            self.lbl_gsb_key.setStyleSheet(f"color: {text_secondary}; font-size: 11px; font-weight: bold; font-family: monospace;")
+        if hasattr(self, "lbl_diag_title"):
+            self.lbl_diag_title.setStyleSheet(f"font-size: 13px; font-weight: bold; color: {text_primary}; font-family: monospace;")
+
+        if hasattr(self, "faq_banner"):
+            bg = "#ffffff" if is_light else "#080c14"
+            border = "#cbd5e1" if is_light else "#1e293b"
+            self.faq_banner.setStyleSheet(f"background: {bg}; border: 1px solid {border}; border-radius: 6px; padding: 12px 14px;")
+            if hasattr(self, "faq_title"):
+                self.faq_title.setStyleSheet(f"color: {'#0284c7' if is_light else '#38bdf8'}; font-size: 12px; font-weight: bold; font-family: monospace;")
+            if hasattr(self, "faq_desc"):
+                self.faq_desc.setStyleSheet(f"color: {text_secondary}; font-size: 11px;")
+
+        # Update status cards styling
+        for card, accent in [
+            (getattr(self, "card_health", None), "#0284c7"),
+            (getattr(self, "card_db", None), "#10b981"),
+            (getattr(self, "card_datasets", None), "#38bdf8"),
+            (getattr(self, "card_models", None), "#a855f7"),
+            (getattr(self, "card_evidence", None), "#10b981"),
+            (getattr(self, "card_agents", None), "#f59e0b"),
+            (getattr(self, "card_reports", None), "#06b6d4"),
+        ]:
+            if card:
+                card.setStyleSheet(f"""
+                    QGroupBox {{
+                        background-color: {MATERIALS.subsurface};
+                        border: 1px solid {MATERIALS.edge};
+                        border-top: 2px solid {accent};
+                        border-radius: 6px;
+                        margin-top: 6px;
+                        padding: 12px 14px;
+                        font-family: monospace;
+                        font-size: 10px;
+                        font-weight: bold;
+                        color: {MATERIALS.text_primary};
+                    }}
+                    QGroupBox::title {{
+                        subcontrol-origin: margin;
+                        subcontrol-position: top left;
+                        padding: 2px 6px;
+                        color: {accent};
+                    }}
+                """)
+                if hasattr(card, "rows") and card.rows:
+                    self._set_card_rows(card, card.rows)
 
     def _on_configure_ai(self):
         dlg = AdvancedAIConfigDialog(self)

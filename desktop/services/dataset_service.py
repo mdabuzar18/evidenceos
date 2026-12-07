@@ -514,3 +514,49 @@ class DatasetService:
         finally:
             if close_session:
                 db.close()
+
+    @staticmethod
+    def import_pcap_file(file_path: str, display_name: Optional[str] = None, db: Optional[Session] = None) -> Dataset:
+        """
+        Parses a binary .pcap or .pcapng packet capture into bidirectional 5-tuple flows,
+        writes a normalized CSV to data/uploads/, computes SHA-256 provenance, and saves to SQLite.
+        """
+        from app.datasets.pcap_parser import extract_flows_from_pcap
+        import hashlib
+
+        df = extract_flows_from_pcap(file_path)
+        with open(file_path, "rb") as pf:
+            pcap_sha = hashlib.sha256(pf.read()).hexdigest()
+
+        original_filename = os.path.basename(file_path)
+        stem = os.path.splitext(original_filename)[0]
+        clean_filename = sanitize_filename(f"pcap_{stem}.csv")
+        os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+        dest_path = os.path.join(settings.UPLOAD_DIR, clean_filename)
+        df.to_csv(dest_path, index=False)
+
+        name = display_name or f"PCAP Capture ({original_filename})"
+        ds = DatasetService.import_csv_file(dest_path, display_name=name, db=db)
+
+        close_session = False
+        if db is None:
+            db = SessionLocal()
+            close_session = True
+        try:
+            ds_obj = db.query(Dataset).filter(Dataset.id == ds.id).first()
+            if ds_obj:
+                prov = json.loads(ds_obj.provenance_json or "{}")
+                prov.update({
+                    "source": "PCAP / PCAPNG Flow Extractor",
+                    "pcap_source_sha256": pcap_sha,
+                    "original_pcap_file": original_filename,
+                })
+                ds_obj.provenance_json = json.dumps(prov)
+                ds_obj.is_synthetic = False
+                db.commit()
+                db.refresh(ds_obj)
+                return ds_obj
+            return ds
+        finally:
+            if close_session:
+                db.close()

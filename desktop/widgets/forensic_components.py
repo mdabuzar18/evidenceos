@@ -74,9 +74,54 @@ class NetworkConnectionPath(QWidget):
         if not self.has_route:
             p.setPen(MUTED)
             p.setFont(QFont("Menlo", 8))
-            p.drawText(QRectF(8, 4, max(1, w - 16), h - 8), Qt.AlignCenter, "NETWORK PATH IS RENDERED FROM A SELECTED EVENT")
+            fm = p.fontMetrics()
+            msg = fm.elidedText("NETWORK PATH RENDERS ON EVENT SELECTION", Qt.ElideRight, int(max(1, w - 16)))
+            p.drawText(QRectF(8, 4, max(1, w - 16), h - 8), Qt.AlignCenter, msg)
             return
         left_x, right_x = 18, w - 18
+        if w < 310:
+            center_y = h * 0.48
+            p.setPen(QPen(LINE, 1))
+            p.drawLine(left_x, int(center_y), right_x, int(center_y))
+            p.setPen(QPen(CYAN, 1.5))
+            end_x = left_x + 8 + max(0.0, (right_x - left_x - 17) * self._route_progress)
+            p.drawLine(left_x + 8, int(center_y), int(end_x), int(center_y))
+            arrow = QPainterPath()
+            if self._route_progress >= 1.0:
+                arrow.moveTo(right_x - 9, center_y - 4)
+                arrow.lineTo(right_x - 3, center_y)
+                arrow.lineTo(right_x - 9, center_y + 4)
+                p.drawPath(arrow)
+            for x, color in ((left_x, CYAN), (right_x, AMBER)):
+                p.setBrush(INK)
+                p.setPen(QPen(color, 2))
+                p.drawEllipse(QRectF(x - 5, center_y - 5, 10, 10))
+
+            mono = QFont("Menlo", 9)
+            label = QFont("Arial", 7)
+            p.setFont(label)
+            p.setPen(MUTED)
+            p.drawText(QRectF(8, 2, w * 0.6, 14), Qt.AlignLeft | Qt.AlignVCenter, "SOURCE HOST")
+            p.setPen(CYAN)
+            p.drawText(QRectF(w * 0.5, 2, w * 0.5 - 8, 14), Qt.AlignRight | Qt.AlignVCenter, self.protocol.upper())
+
+            p.setFont(mono)
+            fm = p.fontMetrics()
+            p.setPen(TEXT)
+            src_txt = fm.elidedText(self.source, Qt.ElideRight, int(max(40, w - 16)))
+            p.drawText(QRectF(8, 17, max(40, w - 16), 18), Qt.AlignLeft | Qt.AlignVCenter, src_txt)
+
+            p.setFont(label)
+            p.setPen(MUTED)
+            p.drawText(QRectF(8, center_y + 8, max(40, w - 16), 14), Qt.AlignRight | Qt.AlignVCenter, "DESTINATION HOST")
+
+            p.setFont(mono)
+            fm = p.fontMetrics()
+            p.setPen(TEXT)
+            dst_txt = fm.elidedText(self.destination, Qt.ElideRight, int(max(40, w - 16)))
+            p.drawText(QRectF(8, center_y + 22, max(40, w - 16), 18), Qt.AlignRight | Qt.AlignVCenter, dst_txt)
+            return
+
         center_y = h * 0.53
         p.setPen(QPen(LINE, 1))
         p.drawLine(left_x, center_y, right_x, center_y)
@@ -99,11 +144,15 @@ class NetworkConnectionPath(QWidget):
         p.setPen(MUTED)
         p.setFont(label)
         p.drawText(8, 15, "SOURCE HOST")
-        p.drawText(max(8, w - 126), 15, "DESTINATION HOST")
+        p.drawText(QRectF(w - 150, 4, 140, 16), Qt.AlignRight | Qt.AlignVCenter, "DESTINATION HOST")
         p.setPen(TEXT)
         p.setFont(mono)
-        p.drawText(8, int(center_y - 11), self.source)
-        p.drawText(max(8, w - 190), int(center_y - 11), self.destination)
+        fm = p.fontMetrics()
+        half_w = max(60, int((w - 28) / 2))
+        src_txt = fm.elidedText(self.source, Qt.ElideRight, half_w)
+        dst_txt = fm.elidedText(self.destination, Qt.ElideRight, half_w)
+        p.drawText(QRectF(8, int(center_y - 22), half_w, 18), Qt.AlignLeft | Qt.AlignVCenter, src_txt)
+        p.drawText(QRectF(w - half_w - 8, int(center_y - 22), half_w, 18), Qt.AlignRight | Qt.AlignVCenter, dst_txt)
         p.setPen(CYAN)
         p.setFont(label)
         p.drawText(QRectF(left_x + 24, center_y + 9, max(50, w - 88), 20), Qt.AlignCenter, self.protocol.upper())
@@ -183,12 +232,20 @@ class AvailabilityStrip(GlassEvidenceCard):
         for idx, key in enumerate(("Traffic", "Topology", "Related events", "DNS / domain", "Model explanation")):
             cell = QWidget()
             cell_layout = QVBoxLayout(cell)
-            cell_layout.setContentsMargins(9, 0, 9, 0)
-            cell_layout.setSpacing(4)
-            name = QLabel(key.upper())
+            cell_layout.setContentsMargins(6, 0, 6, 0)
+            cell_layout.setSpacing(2)
+            display_name = (
+                "EXPLANATION" if key == "Model explanation"
+                else "DNS / INTEL" if key == "DNS / domain"
+                else "RELATED" if key == "Related events"
+                else key.upper()
+            )
+            name = QLabel(display_name)
             name.setObjectName("provenanceLabel")
+            name.setStyleSheet("font-size: 8px; font-weight: bold; letter-spacing: 0.5px;")
             value = QLabel("NOT CHECKED")
             value.setObjectName("availabilityState")
+            value.setStyleSheet("font-size: 9px;")
             cell_layout.addWidget(name)
             cell_layout.addWidget(value)
             if idx:
@@ -271,6 +328,7 @@ class EventTimeline(GlassEvidenceCard):
             detail.setSpacing(1)
             first = QLabel(f'{event["timestamp"]} UTC   ·   {event["uid"]}   ·   {event["severity"].upper()}')
             first.setObjectName("monoMeta")
+            first.setWordWrap(True)
             second = QLabel(f'{event["classification"]}   /   {event["src_ip"]}:{event["src_port"]} → {event["dst_ip"]}:{event["dst_port"]}')
             second.setObjectName("timelineText")
             second.setWordWrap(True)
@@ -325,11 +383,15 @@ class PhaseIndicator(QWidget):
     def paintEvent(self, _event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        labels = ("01  CONTEXT & EVIDENCE", "02  HYPOTHESIS REVIEW", "03  EXPLANATION & SIGN-OFF")
         margin = 10
         width = max(1, self.width() - margin * 2)
         step = width / 3
         y = 10
+        labels = (
+            ("01 CONTEXT", "02 HYPOTHESIS", "03 SIGN-OFF")
+            if step < 155
+            else ("01  CONTEXT & EVIDENCE", "02  HYPOTHESIS REVIEW", "03  EXPLANATION & SIGN-OFF")
+        )
 
         # Draw base background rail line
         p.setPen(QPen(LINE, 1))
@@ -360,7 +422,7 @@ class PhaseIndicator(QWidget):
                 p.setBrush(Qt.NoBrush)
                 p.drawEllipse(QRectF(x - 3, y - 3, 18, 18))
 
-            p.setBrush(QColor("#0b1214"))
+            p.setBrush(SURFACE)
             p.setPen(QPen(state_color, 2 if (is_active or is_done) else 1))
             p.drawEllipse(QRectF(x, y, 12, 12))
 
@@ -409,7 +471,7 @@ class HypothesisEvidenceLinks(QWidget):
             for uid in ids[:8]:
                 text_width = p.fontMetrics().horizontalAdvance(str(uid))
                 chip_width = text_width + 13
-                p.setBrush(QColor("#122021"))
+                p.setBrush(QColor("#e0f2fe") if GlisseMaterial.is_light_mode else QColor("#122021"))
                 p.setPen(QPen(color, 1))
                 p.drawRoundedRect(QRectF(x, y - 12, chip_width, 17), 2, 2)
                 p.setPen(color)
@@ -498,11 +560,14 @@ class InvestigationStudioCanvas(QWidget):
         p.setRenderHint(QPainter.Antialiasing)
         w, h = self.width(), self.height()
 
+        from desktop.theme import MATERIALS
+        is_light = GlisseMaterial.is_light_mode
+
         # Canvas Graphite Base
-        p.fillRect(0, 0, w, h, QColor("#0a0e14"))
+        p.fillRect(0, 0, w, h, QColor(MATERIALS.canvas if is_light else "#0a0e14"))
 
         # Subtle Technical Grid
-        p.setPen(QPen(QColor(255, 255, 255, 6), 1))
+        p.setPen(QPen(QColor(0, 0, 0, 10) if is_light else QColor(255, 255, 255, 6), 1))
         for x in range(0, w, 28):
             p.drawLine(x, 0, x, h)
         for y in range(0, h, 28):
@@ -510,14 +575,14 @@ class InvestigationStudioCanvas(QWidget):
 
         # Empty State
         if not self.event_node:
-            p.setPen(QPen(QColor("#38bdf8"), 1))
+            p.setPen(QPen(QColor(MATERIALS.accent), 1))
             cx, cy = w // 2, h // 2
             p.drawLine(cx - 24, cy, cx + 24, cy)
             p.drawLine(cx, cy - 24, cx, cy + 24)
-            p.setPen(QColor("#38bdf8"))
+            p.setPen(QColor(MATERIALS.accent))
             p.setFont(QFont("Menlo", 10, QFont.Bold))
             p.drawText(QRectF(20, cy - 42, w - 40, 22), Qt.AlignCenter, "INVESTIGATION TOPOLOGY & EVIDENCE CANVAS")
-            p.setPen(QColor("#64748b"))
+            p.setPen(QColor(MATERIALS.text_tertiary))
             p.setFont(QFont("Arial", 9))
             p.drawText(QRectF(20, cy + 14, w - 40, 22), Qt.AlignCenter, "Select an investigation case or candidate event to render relationship topology")
             return
@@ -609,26 +674,26 @@ class InvestigationStudioCanvas(QWidget):
                     p.drawPath(path)
 
         # Render Event Node (Left)
-        p.setBrush(QColor("#0f172a"))
-        p.setPen(QPen(QColor("#38bdf8"), 2))
+        p.setBrush(QColor("#ffffff" if is_light else "#0f172a"))
+        p.setPen(QPen(QColor(MATERIALS.accent), 2))
         p.drawRoundedRect(QRectF(ev_x - 45, ev_y - 20, 90, 40), 6, 6)
-        p.setPen(QColor("#ffffff"))
+        p.setPen(QColor(MATERIALS.text_primary if is_light else "#ffffff"))
         p.setFont(QFont("Menlo", 8, QFont.Bold))
         p.drawText(QRectF(ev_x - 45, ev_y - 18, 90, 16), Qt.AlignCenter, "EVENT")
         p.setFont(QFont("Menlo", 7))
-        p.setPen(QColor("#38bdf8"))
+        p.setPen(QColor(MATERIALS.accent))
         p.drawText(QRectF(ev_x - 45, ev_y + 1, 90, 15), Qt.AlignCenter, self.event_node["uid"][:10])
 
         # Render Evidence Nodes (Middle)
         for idx, (cx, cy) in enumerate(ev_coords):
             ev_data = self.evidence_nodes[idx]
-            p.setBrush(QColor("#111827"))
-            p.setPen(QPen(QColor(129, 140, 248, 160), 1.2))
+            p.setBrush(QColor("#ffffff" if is_light else "#111827"))
+            p.setPen(QPen(QColor(79, 70, 229, 200) if is_light else QColor(129, 140, 248, 160), 1.2))
             p.drawRoundedRect(QRectF(cx - 45, cy - 14, 90, 28), 5, 5)
-            p.setPen(QColor("#a78bfa"))
+            p.setPen(QColor("#4f46e5" if is_light else "#a78bfa"))
             p.setFont(QFont("Menlo", 7, QFont.Bold))
             p.drawText(QRectF(cx - 45, cy - 12, 90, 12), Qt.AlignCenter, ev_data["source"][:11])
-            p.setPen(QColor("#e2e8f0"))
+            p.setPen(QColor(MATERIALS.text_primary if is_light else "#e2e8f0"))
             p.setFont(QFont("Menlo", 7))
             p.drawText(QRectF(cx - 45, cy + 1, 90, 12), Qt.AlignCenter, ev_data["uid"][:11])
 
@@ -637,16 +702,16 @@ class InvestigationStudioCanvas(QWidget):
             hypo_data = self.hypo_nodes[idx] if idx < len(self.hypo_nodes) else {"label": f"H{idx+1}", "status": "UNRESOLVED"}
             h_stat = hypo_data.get("status", "UNRESOLVED")
             if h_stat == "SUPPORTED":
-                node_col = QColor("#10b981")
+                node_col = QColor(MATERIALS.hypothesis_supported)
             elif h_stat == "REFUTED":
-                node_col = QColor("#f43f5e")
+                node_col = QColor(MATERIALS.hypothesis_refuted)
             else:
-                node_col = QColor("#f59e0b")
+                node_col = QColor(MATERIALS.hypothesis_unresolved)
 
-            p.setBrush(QColor("#131c26"))
+            p.setBrush(QColor("#ffffff" if is_light else "#131c26"))
             p.setPen(QPen(node_col, 1.8))
             p.drawRoundedRect(QRectF(hx - 45, hy - 17, 90, 34), 6, 6)
-            p.setPen(QColor("#ffffff"))
+            p.setPen(QColor(MATERIALS.text_primary if is_light else "#ffffff"))
             p.setFont(QFont("Menlo", 8, QFont.Bold))
             p.drawText(QRectF(hx - 45, hy - 15, 90, 15), Qt.AlignCenter, f"H{idx+1} · {hypo_data['label'][:8]}")
             p.setPen(node_col)
